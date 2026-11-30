@@ -5,8 +5,8 @@ license: CC-BY-4.0
 metadata:
   author: Eoghan Henn and contributors
   source: https://github.com/rebelytics/skill-publishing
-  version: "1.15.0"
-  core_max_lines: "592"
+  version: "1.15.1"
+  core_max_lines: "596"
 ---
 
 # Skill Publishing
@@ -319,7 +319,9 @@ parked distribution alternative.
 
 Everything runs in the agent environment that has both workspace access and
 network (in the reference setup, Cowork; scheduled runs there have both). The
-sandbox reaches GitHub fine — `git ls-remote` and `api.github.com` both work.
+sandbox of an attended session reaches GitHub — `git ls-remote` and
+`api.github.com` both work; a scheduled task's `gh` sees only the repos the task
+lists (`references/execution-environments.md`, Bridged cloud session).
 There are **three execution branches** — local with the delete grant, cloud
 without it, and a cloud session bridged to the maintainer's machine — and
 each assumption below is marked with the branch it holds in, so a fourth
@@ -365,9 +367,11 @@ exceptions are in `references/execution-environments.md`.
    before deciding what to do with a repo that carries `under_test`.
 1. **Fetch** each published repo; check whether `origin/main` has moved. **No
    fetch or drift for repos at `awaiting-first-push`** — `git fetch` fails on a
-   repo not yet created — but `git ls-remote` each one: a remote that answers is
+   repo not yet created — but probe each one: a ref list means it exists, which is
    **registry drift** (pushed outside a session), corrected in this run and
-   named in the report's first line.
+   named in the report's first line; an authenticated 404 means not created; a
+   credential prompt or a scheduled task's 403 scoping refusal is **unknown**,
+   reported as unknown with its channel named, never as "not created".
    Compare every other clone's local refs with `git ls-remote origin`: a ref
    ahead of origin with no Push order block in `REVIEW.md` is a **lost
    handover**, named in the report's first line.

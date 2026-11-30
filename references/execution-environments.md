@@ -151,6 +151,15 @@ assumptions hold as written:
   unauthenticated REST, its budget counted per repo. Where the container's
   `gh` is authenticated, the one query may run there instead. The report
   names the channel the sweep used.
+- **A scheduled task's `gh` sees only the repositories the task lists.**
+  Any other repo answers 403 ("not enabled for this session"), and a repo
+  created after the task can never be on the list, so absent and forbidden
+  look the same; the bridge shell's unauthenticated `git ls-remote` prompts
+  for credentials on a missing repo exactly as on a private one. The
+  first-push existence probe therefore runs only in an attended session or on
+  the maintainer's own shell; a scheduled run reports it as unknown, naming
+  the channel (core, cycle step 1). The interactive container's `gh` and
+  `api.github.com` reach any public repo.
 
 Pre-flight item 10 and reporting item 2 accept "bridged" as the branch taken.
 

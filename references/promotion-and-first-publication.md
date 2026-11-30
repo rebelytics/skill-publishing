@@ -323,7 +323,7 @@ Nothing in Phase 2 is pushed by the session — the maintainer pushes, as always
 **When the maintainer does not push in the same conversation** — a batch parked
 for want of review time is the normal case, not an exception — set the repo's
 registry status to **`awaiting-first-push`** rather than `published`. The next run
-then skips fetch and drift for it (its `origin` does not exist yet), syncs
+then skips fetch and drift for it (nothing has reached its `origin`), syncs
 nothing if the installed skill still matches the repo tree — or a follow-up
 commit on the unpushed `main` if it does not (cycle step 3) — and reproduces
 the create-and-push block in `REVIEW.md`, rewritten to the current setup line
@@ -334,6 +334,14 @@ also a published skill in every respect the review cares about: from the moment
 it is parked, the next skill review bumps the version at source for any of
 those skills it touches, exactly as for a `published` one — otherwise the first
 push ships a changed skill under the version the batch was built at.
+
+**"Not yet created" is probed, never inferred.** The existence probe has
+three outcomes by channel: exists (`git ls-remote` returns a ref list), does
+not exist (an authenticated client gets a 404), and unknown (an
+unauthenticated client gets a credential prompt, which a private repo also
+gives, or a scheduled task's `gh` gets a 403 repository-scoping refusal). Report
+unknown as unknown and name the channel. The maintainer's `gh repo create` is
+the test: it fails loudly when the repo already exists.
 
 ### Awaiting-first-push repos — conditional sync while parked
 
