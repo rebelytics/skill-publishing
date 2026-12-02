@@ -336,11 +336,14 @@ those skills it touches, exactly as for a `published` one — otherwise the firs
 push ships a changed skill under the version the batch was built at.
 
 **"Not yet created" is probed, never inferred.** The existence probe has
-three outcomes by channel: exists (`git ls-remote` returns a ref list), does
-not exist (an authenticated client gets a 404), and unknown (an
+four outcomes by channel: exists (`git ls-remote` returns a ref list), exists
+but empty (exit 0 with no refs: created, never pushed — neither drift nor "not
+created"), does not exist (an authenticated client gets a 404), and unknown (an
 unauthenticated client gets a credential prompt, which a private repo also
 gives, or a scheduled task's `gh` gets a 403 repository-scoping refusal). Report
-unknown as unknown and name the channel. The maintainer's `gh repo create` is
+unknown as unknown and name the channel. For an empty repo the handover block
+drops `gh repo create` and keeps the remote and the push, and the registry row
+records the repo as pre-created. Otherwise the maintainer's `gh repo create` is
 the test: it fails loudly when the repo already exists.
 
 ### Awaiting-first-push repos — conditional sync while parked

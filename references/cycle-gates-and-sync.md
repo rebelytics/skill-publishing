@@ -130,9 +130,9 @@ written), its remainder carried where only part was built — never the row
 alone, which the next review cannot see. Where the harvest and `registry.md`
 disagree about an item, the registry row wins and the harvest row says so. A
 harvested item with no row fails the pre-flight (item 14).
-**Every hold is re-checked, never trusted.** A `registry.md` hold row names
-its release condition (`held until <condition>`, with the decision that set
-it); the script lists each under "Holds to re-check". Read each condition
+**Every hold is re-checked, never trusted.** A `registry.md` hold is a cell or list item
+opening `held until <condition>` (or a `hold:` field), with its decision; the script
+reads only that shape, never "held" in prose, and lists each under "Holds to re-check". Read each condition
 against the current state, as a review reads `parked_until:`. A met
 condition clears the hold in this run, and what is left to build becomes a
 "Decided, awaiting build" row. A hold with no condition is a finding, never

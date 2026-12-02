@@ -24,9 +24,13 @@ Sources:
                      every list item or table row elsewhere that names the
                      publishing session or run, README, USER-GUIDE or
                      `→ main`.
-  --registry FILE    (default: registry.md in --publishing-dir) every hold
-                     row, printed as "Holds to re-check" with the release
-                     condition after "until"; a hold with none is flagged.
+  --registry FILE    (default: registry.md in --publishing-dir) every hold,
+                     printed as "Holds to re-check" with its release
+                     condition; a hold with none is flagged. A hold has one
+                     shape: a table cell or list item that OPENS with
+                     `held until <condition>` (bare `held` = no condition),
+                     or a `hold: <condition>` field line. Prose that only
+                     uses the word ("was held for review") is history.
 
 A named source that cannot be read prints NOT READ and the exit code is 2:
 an unread source must never look like a source with no decisions in it.
@@ -44,7 +48,9 @@ CLOSED = {"resolved", "closed", "rejected", "archived", "superseded", "done"}
 DECISION_RE = re.compile(r"^\s*[*_]*\s*(?:Decision\b|DECIDED\b)")
 HEADING_RE = re.compile(r"^(#+)\s+(.*)$")
 ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(.*\S)")
-HOLD_RE = re.compile(r"\bheld\b", re.I)
+# A hold OPENS its cell, list item or field; the word inside prose is history.
+HOLD_RE = re.compile(r"^[*_\s]*(?:held(?:\s+until\b\s*(?P<u>.*)|[*_\s.]*$)"
+                     r"|hold:\s*(?:until\b\s*)?(?P<f>.*))", re.I)
 QUEUE_RE = re.compile(r"queue for the .*publishing", re.I)
 TARGETS_REPO_RE = re.compile(r"publishing (?:session|run)|README|USER-GUIDE|→ main")
 
@@ -146,12 +152,23 @@ def from_queue(f):
 def holds(f):
     out = []
     for l in f.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not HOLD_RE.search(l) or HEADING_RE.match(l):
-            continue
-        m = re.search(r"\buntil\b\s*(.+)", l, re.I)
-        cond = short(m.group(1).strip(" |"), 120) if m else \
-            "NO RELEASE CONDITION — name one or clear the hold"
-        out.append((short(l.strip().strip("|"), 120), cond))
+        s = l.strip()
+        if s.startswith("|"):
+            parts = s.strip("|").split("|")
+        elif ITEM_RE.match(l):
+            parts = [ITEM_RE.match(l).group(1)]
+        elif re.match(r"(?i)hold:", s):
+            parts = [s]
+        else:
+            continue                 # a paragraph is never a hold
+        for c in parts:
+            m = HOLD_RE.match(c.strip())
+            if not m:
+                continue
+            cond = (m.group("u") or m.group("f") or "").strip(" *_")
+            out.append((short(s.strip("|"), 120), short(cond, 120) if cond
+                        else "NO RELEASE CONDITION — name one or clear the hold"))
+            break
     return out
 
 
@@ -256,7 +273,10 @@ def selftest():
         (pub / "registry.md").write_text(
             "| Skill | Status |\n|---|---|\n| recipe-box | published |\n"
             "| pantry-audit | HELD until garden-planner is published |\n"
-            "| meal-log | held |\n", encoding="utf-8")
+            "| meal-log | held |\n"
+            "| bread-timer | published; the first push was held for review |\n\n"
+            "The soup-log row was held until its README landed, then published.\n"
+            "- **held until** the print view ships\n", encoding="utf-8")
         queue = pathlib.Path(d, "backlog.md")
         queue.write_text("# Backlog\n\n## Queue for the next publishing session\n\n"
                          "- refresh the README figures\n\n## Later\n\n"
@@ -295,6 +315,12 @@ def selftest():
                 " garden-planner is published |") in text, text)
         expect("hold with no release condition is flagged",
                "meal-log / held | NO RELEASE CONDITION" in text, text)
+        expect("history prose using 'held' is not a hold",
+               not any("bread-timer" in h or "soup-log" in h for h, _ in held),
+               held)
+        expect("a list item opening with held until is a hold",
+               any(c == "the print view ships" for _, c in held), held)
+        expect("hold count", len(held) == 3, held)
         expect("every source read, none unread", unread == 0, log)
         expect("total rows", len(rows) == 8, rows)
 

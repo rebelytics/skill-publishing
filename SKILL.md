@@ -5,8 +5,8 @@ license: CC-BY-4.0
 metadata:
   author: Eoghan Henn and contributors
   source: https://github.com/rebelytics/skill-publishing
-  version: "1.15.1"
-  core_max_lines: "596"
+  version: "1.16.0"
+  core_max_lines: "597"
 ---
 
 # Skill Publishing
@@ -369,7 +369,8 @@ exceptions are in `references/execution-environments.md`.
    fetch or drift for repos at `awaiting-first-push`** — `git fetch` fails on a
    repo not yet created — but probe each one: a ref list means it exists, which is
    **registry drift** (pushed outside a session), corrected in this run and
-   named in the report's first line; an authenticated 404 means not created; a
+   named in the report's first line; an authenticated 404 means not created; an
+   empty ref list with exit 0 means created, never pushed (no `gh repo create`); a
    credential prompt or a scheduled task's 403 scoping refusal is **unknown**,
    reported as unknown with its channel named, never as "not created".
    Compare every other clone's local refs with `git ls-remote origin`: a ref
