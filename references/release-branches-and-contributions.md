@@ -472,7 +472,16 @@ days. So every cycle reads **comments**, repository-wide, not items:
    row in its test plan — the next one only when the current branch's merge
    review is too close for a test period), *already-covered* (name the file
    and line that carries it), *decline* (with the reason), *decision* (the
-   question the maintainer must answer). The run writes the table into
+   question the maintainer must answer). **The rows are computed, never
+   listed by hand:** the item sweep's open numbers minus every number named
+   in a triage table (`REVIEW.md`, earlier triage files) or a carrier
+   observation's body, printed — each unmatched number gets a row; a
+   hand-built "new since" list drops the item posted between two runs.
+   **Each row's verdict carries a one-clause reason naming the class rule
+   it meets** ("Folding contributions in": a doc paragraph or a test-only
+   bug fix is include-now even on a skill under test); a table whose items
+   all share one verdict with no per-item reason is a default, not a
+   triage — redo it before the report. The run writes the table into
    `REVIEW.md` and applies it — include-now at a re-stage of the skill for
    `main`, needs-testing on the release branch with its test-plan row, by
    "Folding contributions in" (above) and its three guards, declines as

@@ -21,6 +21,7 @@ gated on it), 0 otherwise. Added lines shorter than --min-chars after
 trimming are not counted (closing fences, blank list markers, `---`).
 """
 import argparse, pathlib, sys
+sys.dont_write_bytecode = True  # a check run from a staged copy must not change it
 
 TEXT_EXT = {".md", ".py", ".sh", ".txt", ".yml", ".yaml", ".json", ".toml",
             ".cfg", ".js", ".ts", ".html", ".css"}

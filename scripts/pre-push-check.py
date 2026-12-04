@@ -177,6 +177,7 @@ and one file beside the config:
                                                         check 8
 """
 import argparse, base64, datetime, hashlib, pathlib, re, struct, subprocess, sys
+sys.dont_write_bytecode = True  # a check run from a staged copy must not change it
 
 CLOSE_KW = r"(?:closes|fixes|resolves)"
 CLOSE_REF_RE = re.compile(CLOSE_KW + r"\s+#(\d+)", re.I)

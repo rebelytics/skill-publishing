@@ -41,6 +41,7 @@ Usage:
   decision-harvest.py --selftest
 """
 import argparse, pathlib, re, sys
+sys.dont_write_bytecode = True  # a check run from a staged copy must not change it
 
 CLOSED = {"resolved", "closed", "rejected", "archived", "superseded", "done"}
 # A decision is a line that OPENS with the marker; a line that only

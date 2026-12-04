@@ -58,7 +58,10 @@ reading `started <today>` means it is still staging — wait and re-read; a gate
 run anyway is named in `REVIEW.md` and re-run, with the harvest, once it reads `completed`.
 **Gate, run before syncing any repo:** for each published, non-excluded
 skill, compare the installed directory (skills mount) against the newest
-staged directory under `skill-updates/*/<skill>/` (full recursive diff, or
+staged directory named `<skill>` at **any depth** under `skill-updates/`
+(`find skill-updates -type d -name <skill> -prune`; a one-level glob misses a
+staging nested in a group folder), newest by the latest `PENDING.md` entry
+naming its path (full recursive diff, or
 two-shell checksums when bridged); where they differ, **do NOT sync that
 skill** — list it under **"Blocked — install pending update first"** with
 its staged path — **unless one of the two staged-copy exceptions holds**

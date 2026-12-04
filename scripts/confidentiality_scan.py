@@ -78,6 +78,7 @@ relative key OR in its full path (backwards compatibility) AND the term
 matches (case-insensitive).
 """
 import argparse, datetime, pathlib, re, sys
+sys.dont_write_bytecode = True  # a check run from a staged copy must not change it
 
 # Dated first-party claim shapes — extend HERE, never as a prose pattern.
 # Each is (name, regex); all run case-insensitively. Bare years are not a

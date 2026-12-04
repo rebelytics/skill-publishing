@@ -186,7 +186,10 @@ two formats for one thing and a boundary every consumer has to re-derive.
 
 **Gate, run before syncing any repo.** For each published, non-excluded skill, compare
 the **installed** skill directory (skills mount) against the **newest staged**
-directory found under `skill-updates/*/<skill>/` (max date wins). The comparison is a
+directory named `<skill>` at any depth under `skill-updates/` (`find skill-updates
+-type d -name <skill> -prune`, never a one-level glob, which misses a staging nested
+in a group folder; the latest `PENDING.md` entry naming one of the paths wins, else
+the latest dated top-level folder). The comparison is a
 full recursive diff of the directory, not a check of `SKILL.md` alone (in a
 bridged session, a checksum listing on each side — see "Bridged cloud session"):
 
