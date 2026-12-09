@@ -99,7 +99,7 @@ pass as the term scan in cycle step 4. What it does and how to read it:
 
 - **Shapes are enumerated in the script's `DATE_SHAPES` table**, one place
   to extend: `iso` (`2026-06-10`), `dmy` (`10/06/2026`, also month-first),
-  `mon-year` (`Jun 2026`, `June 2026`), `quarter` (`Q2 2026`), `as-of-year`
+  `mon-year` (`Jun 2026`, `June 2026`), `quarter` (`Q2 2026`, `2026-Q2`), `as-of-year`
   ("as of 2026"). Each matches **anywhere in a line**, so the claim word is
   not part of the pattern and a sentence position ("on 2026-06-10", "checks
   run on 2026-06-10") cannot hide a date — the one grep that found every

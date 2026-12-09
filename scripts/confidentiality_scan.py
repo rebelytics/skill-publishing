@@ -88,7 +88,7 @@ DATE_SHAPES = [
     ("dmy",        r"\b\d{1,2}/\d{1,2}/20\d{2}\b"),                # 10/06/2026, 6/10/2026
     ("mon-year",   r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)"
                    r"[a-z]*\.? 20\d{2}\b"),                         # Jun 2026, June 2026
-    ("quarter",    r"\bq[1-4] 20\d{2}\b"),                          # Q2 2026
+    ("quarter",    r"\b(?:q[1-4][ /-]20\d{2}|20\d{2}[ /-]?q[1-4])\b"),  # Q2 2026, 2026-Q2
     ("as-of-year", r"\bas of 20\d{2}\b"),                           # as of 2026
 ]
 
@@ -143,7 +143,7 @@ def elapsed(shape, text, today):
     elif shape == "mon-year":
         return (nums[0], MONTHS[text[:3].lower()]) < (today.year, today.month)
     elif shape == "quarter":
-        q, y = nums
+        q, y = min(nums), max(nums)  # either order: quarter first or year first
         return (y, q) < (today.year, (today.month - 1) // 3 + 1)
     else:
         return False
@@ -442,6 +442,7 @@ def selftest():
         drafts.write_text("Shipped in v1.2.0, released 2026-06-10 (13/06/2026, "
                           "May 2026, Q1 2026).\nThe merge review is on 2026-06-19.\n"
                           "Planned for 19/06/2026, i.e. June 2026, Q2 2026.\n"
+                          "Year-first: 2026-Q1 shipped, 2026-Q3 planned.\n"
                           f"Also fixed {r289}.\n", encoding="utf-8")
         plain = scan([str(t)], ["acmeclient"], [], dates=False, today=today)
         dated = scan([str(t)], ["acmeclient"], [], dates=True, today=today)
@@ -468,15 +469,18 @@ def selftest():
         "a date in skill content is a hit under --dates whatever its age":
             any("[date:iso] Verified 2026-06-10" in h for h in dated["new"]),
         "drafts: elapsed iso, dmy, mon-year and quarter dates pass":
-            drafted["past_ok"] == 4,
+            drafted["past_ok"] == 5,
         "drafts: future iso, dmy, mon-year and quarter dates are defects":
             sorted(h.split("[future-date:")[1].split("]")[0]
                    for h in drafted["new"] if "[future-date:" in h)
-            == ["dmy", "iso", "mon-year", "quarter"],
+            == ["dmy", "iso", "mon-year", "quarter", "quarter"],
         "elapsed: the current quarter is not elapsed, the one before is":
             not elapsed("quarter", "Q2 2026", today)
             and elapsed("quarter", "Q1 2026", today)
             and not elapsed("quarter", "Q1 2027", today),
+        "elapsed: the year-first quarter reads as the same quarter":
+            not elapsed("quarter", "2026-Q2", today)
+            and elapsed("quarter", "2026-Q1", today),
         "drafts: an issue reference in a reply is not a hit":
             not any("[issue-ref:" in h for h in drafted["new"]),
         "drafts: without --dates no date is read":

@@ -30,7 +30,12 @@ is the shape nothing downstream can detect.
                                            A row cleared `by merge vX.Y.Z`
                                            retires a staging of that same
                                            version (OK); any other version
-                                           is still a mismatch.
+                                           is still a mismatch. A heading
+                                           carrying `PRE-CUT` is a round
+                                           staged ahead of its cut: listed
+                                           as [PRE-CUT], never read as a
+                                           staging or a hold (withdraw
+                                           skips it too).
                                            Where a review clone exists under
                                            <workspace>/skill-publishing/repos/
                                            <repo>/ (--repos overrides; <repo>
@@ -103,6 +108,8 @@ WEEKDAYS = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
 UT_VALUE_RE = re.compile(
     r"under_test:\s*(release/v[^\s`*|]+(?:\s*\([^)]*\))?|cleared\b[^`*|]*)")
 RELEASE_RE = re.compile(r"release/v(\d+\.\d+\.\d+)")
+# A manifest heading for a round staged before its branch is cut.
+PRECUT_RE = re.compile(r"\bpre-cut\b", re.I)
 # The version a cleared value records as merged (`cleared <date> by merge vX.Y.Z`).
 MERGED_RE = re.compile(r"\bby merge v(\d+\.\d+\.\d+)\b")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -369,7 +376,8 @@ def cmd_withdraw(a):
         skill_rx = re.compile(r"(?:^|(?<=[\s`*(/:,]))" + re.escape(a.skill)
                               + r"(?=[\s`*)/:,]|$)")
         for i, l in enumerate(man_lines):
-            if l.startswith("## ") and RELEASE_RE.search(l) and skill_rx.search(l):
+            if (l.startswith("## ") and RELEASE_RE.search(l) and skill_rx.search(l)
+                    and not PRECUT_RE.search(l)):
                 mline = i          # newest first: the first heading wins
                 break
         if mline is None or RELEASE_RE.search(man_lines[mline]).group(0) != branch:
@@ -490,10 +498,12 @@ def registry_repos(registry):
     return out
 
 
-def manifest_release_stagings(manifest, skills):
+def manifest_release_stagings(manifest, skills, precut=None):
     """{skill: newest release/ branch named in an H2 entry heading}; the file
-    is newest-first, so the first heading per skill wins."""
+    is newest-first, so the first heading per skill wins. A PRE-CUT heading
+    goes to `precut` instead, never to the result."""
     out = {}
+    precut = {} if precut is None else precut
     if not manifest.exists():
         return out
     for l in manifest.read_text(encoding="utf-8").splitlines():
@@ -519,8 +529,9 @@ def manifest_release_stagings(manifest, skills):
                 owner = named[0][1]
             else:
                 continue
-            if owner not in out:
-                out[owner] = f"release/v{rm.group(1)}"
+            into = precut if PRECUT_RE.search(l) else out
+            if owner not in into:
+                into[owner] = f"release/v{rm.group(1)}"
     return out
 
 
@@ -593,12 +604,16 @@ def cmd_check(a):
         pub = {k for k in map(row_key, registry.read_text(
             encoding="utf-8").splitlines()) if k}
     skills |= pub
-    man = manifest_release_stagings(manifest, skills)
+    precut = {}
+    man = manifest_release_stagings(manifest, skills, precut)
     merged = registry_merged(registry)
     bad = []
     for s in sorted(skills):
         if a.skill and s != a.skill:
             continue
+        if s in precut:
+            print(f"[PRE-CUT] {s}: {precut[s]} staged ahead of its cut — "
+                  f"not a staging, not a hold")
         r, m = reg.get(s), man.get(s)
         if r is None and m is None:
             continue
@@ -750,7 +765,15 @@ Staging anchor: `skill-updates/CUT-DATE/beta-skill`.
               "named before it, so the other skill reads no staging",
               registry.replace("| beta-skill |", "| epsilon-skill | `owner/epsilon-skill` | published |\n| beta-skill |"),
               "## LATER — epsilon-skill 1.4.0 + alpha-skill `release/v3.4.0` line\n\n" + manifest,
-              0, {}, [], ["[MISMATCH] epsilon-skill"])]
+              0, {}, [], ["[MISMATCH] epsilon-skill"]),
+             ("a PRE-CUT heading above the held staging is listed, never "
+              "read as a staging", registry,
+              "## LATER — alpha-skill `release/v3.5.0` line — PRE-CUT\n\n"
+              "## LATER — beta-skill `release/v1.2.0` line (pre-cut)\n\n" + manifest,
+              0, {}, ["[PRE-CUT] alpha-skill: release/v3.5.0",
+                      "[PRE-CUT] beta-skill: release/v1.2.0",
+                      "[OK]   alpha-skill: registry release/v3.4.0 == newest"],
+              ["[MISMATCH]"])]
     failed = 0
     for name, reg, man, want, remotes, must, must_not in cases:
         with tempfile.TemporaryDirectory() as d:

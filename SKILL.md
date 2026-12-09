@@ -5,8 +5,8 @@ license: CC-BY-4.0
 metadata:
   author: Eoghan Henn and contributors
   source: https://github.com/rebelytics/skill-publishing
-  version: "1.17.0"
-  core_max_lines: "597"
+  version: "1.18.0"
+  core_max_lines: "604"
 ---
 
 # Skill Publishing
@@ -38,7 +38,8 @@ from this core file. If you notice an episode was handled without its reference 
   first-inclusion procedure for a published repo with no review clone, and the
   plugin-directory submission. **Load after the sync cycle before ranking
   candidates, when the maintainer picks a skill for publication, when building
-  or pushing a new repo, when a repo sits at `awaiting-first-push`, before
+  or pushing a new repo and once its first push is verified (the post-push
+  steps), when a repo sits at `awaiting-first-push`, before
   running First inclusion, and before a plugin-directory submission.**
 - `references/release-branches-and-contributions.md` — the release branch
   under test (hold, the merge review on the configured release day, merge evidence,
@@ -95,7 +96,7 @@ Named cross-references in this skill ("see Release branch under test",
 | The cycle inside the review session — cadence; Bridged cloud session — the third execution branch; Critical: publish only installed skills — the freshness gate in full | `references/execution-environments.md` |
 | Release branch under test — hold the sync | `references/release-branches-and-contributions.md` |
 | First inclusion — a published repo with no review clone | `references/promotion-and-first-publication.md` |
-| First push — one squashed release commit | `references/promotion-and-first-publication.md` |
+| First push — one squashed release commit; After a verified first push — the post-push steps | `references/promotion-and-first-publication.md` |
 | The cycle (steps 0–8, Reject path) | `SKILL.md` |
 | Cycle step bodies (steps 5, 6, 7); Retired conventions; Reporting — the run's output contract; Pre-flight | `references/cycle-commit-and-close.md` |
 | Retroactive scrub — removing an identifier from published history | `references/confidentiality-scan.md` |
@@ -140,6 +141,9 @@ path the user's setup pins. **Read it at the start of every run.** It supplies:
 - **Test-branch skills** — `test_branch_skills:`, the only skills that get release
   branches (absent: none); every other skill ships on `main`.
 - **Promotion signals** — the maintainer's own site (used for the distribution boost) and any parked distribution alternatives.
+- **Post-push steps** — the site-sync skill for the maintainer's website, the
+  repo topic scheme, the library index and every place the skill count
+  appears (`references/promotion-and-first-publication.md`, post-push steps).
 - **Promotion cap** — the most new skills taken into Phase 2 per cycle (default one when the key is absent).
 - **Cadence** — the review session's run days, the release day and the
   shortlist day (`references/execution-environments.md`, cadence).
@@ -244,6 +248,7 @@ Repeated up front: each has already cost a review cycle at least once.
 skill-publishing/
 ├── config.md           ← private; maintainer identity, tripwires, exclusions, signals
 ├── registry.md         ← publication status per skill; the candidate priority queue
+├── .cycle-lock         ← the running cycle's claim, read before REVIEW.md, registry.md or a clone is written
 ├── REVIEW.md           ← regenerated each cycle; the review queue handed to the maintainer
 ├── process-record.md   ← what has been validated in which run, plus next steps
 ├── readme-figures.md   ← per-repo README figures: anchor, source, value, rounding, fetch date
@@ -319,8 +324,10 @@ parked distribution alternative.
 
 Everything runs in the agent environment that has both workspace access and
 network (in the reference setup, Cowork; scheduled runs there have both). The
-sandbox of an attended session reaches GitHub — `git ls-remote` and
-`api.github.com` both work; a scheduled task's `gh` sees only the repos the task
+sandbox of an attended session normally reaches GitHub — `git ls-remote` and
+`api.github.com` — but a cloud session's sandbox has also met a 403 from
+`api.github.com`, and reads then go through a fetch from a forge tab in the
+maintainer's browser; a scheduled task's `gh` sees only the repos the task
 lists (`references/execution-environments.md`, Bridged cloud session).
 There are **three execution branches** — local with the delete grant, cloud
 without it, and a cloud session bridged to the maintainer's machine — and

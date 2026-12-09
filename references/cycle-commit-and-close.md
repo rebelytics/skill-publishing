@@ -136,8 +136,12 @@ unpushed local `main` gives identical reject-safety via `reset --hard origin/mai
    are held by the freshness gate — named with their staged path under "Blocked
    — install pending update first" (including any whose commit was built and
    discarded at the pre-flight re-check); which were synced from the staged
-   copy under the exception and sit under **"Install before push"**; which
-   are held under **"Held — version not
+   copy under the exception and sit under **"Install before push"** — each
+   such `.skill` bundle sent into the conversation with the harness's
+   file-send tool, one card per bundle captioned in one line (skill,
+   version, why), beside its workspace path; a run that only names the path
+   has not delivered, and where no file-send tool exists the path and a
+   change summary stand in; which are held under **"Held — version not
    bumped at source"**, with the unchanged version they carry, or under
    **"Held — no version field at source"**; and which are
    held under **"Held — release branch under test"**, with the branch name, the
@@ -242,7 +246,8 @@ delegation drops every step no brief names.
    version field at source"; any repo with `under_test` set is
    listed under "Held — release branch under test" and was not synced; any
    skill synced from its staged copy under the gate's exception is listed
-   under **"Install before push"**, not under "Blocked". **Every synced
+   under **"Install before push"**, not under "Blocked", and its `.skill`
+   bundle was sent as a file card (Reporting, item 5). **Every synced
    `SKILL.md` is in the repo's canonical frontmatter form** — the step 3
    normaliser applied to it changes nothing (`diff <(sed -E "$fm" SKILL.md)
    SKILL.md` is empty).

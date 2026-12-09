@@ -55,7 +55,10 @@ pushes. With no cadence in the configuration, ask before the first run.
   edit of each pushed repo's row (status, version, SHA), with the
   `## Published (N)` heading recounted from the table rows in that edit,
   never hand-kept. Pushes happen outside any session, so a check that does
-  not write leaves a live repo reading `awaiting-first-push`.
+  not write leaves a live repo reading `awaiting-first-push`. A verified
+  first push then runs the post-push steps for that skill
+  (`references/promotion-and-first-publication.md`, "After a verified first
+  push").
 - **New-skill publication is its own task on the release day.** The Phase 1
   shortlist goes into the shortlist day's report; the session records the
   maintainer's pick in `registry.md`, where the publication task reads it,
@@ -159,7 +162,10 @@ assumptions hold as written:
   first-push existence probe therefore runs only in an attended session or on
   the maintainer's own shell; a scheduled run reports it as unknown, naming
   the channel (core, cycle step 1). The interactive container's `gh` and
-  `api.github.com` reach any public repo.
+  `api.github.com` normally reach any public repo, but an attended cloud
+  session's sandbox has also been answered 403 by `api.github.com`; reads
+  then fall back to a fetch to `api.github.com` from a forge tab in the
+  maintainer's browser.
 
 Pre-flight item 10 and reporting item 2 accept "bridged" as the branch taken.
 

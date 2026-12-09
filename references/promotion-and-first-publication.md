@@ -3,11 +3,12 @@
 Reference file for the `skill-publishing` skill (CC BY 4.0 — Eoghan Henn and contributors). Load after the sync cycle
 before ranking candidates, when the maintainer picks a skill for
 publication, when building or pushing a new repo, when a repo sits at
-`awaiting-first-push`, and before running First inclusion. Sections below
+`awaiting-first-push`, after a new skill's first push is verified, and
+before running First inclusion. Sections below
 were moved from the skill core or added here as the step grew; headings and
 step numbers match the core's cross-references, which resolve by name.
 
-Load triggers: after the sync cycle, before ranking candidates or presenting a shortlist; when the maintainer picks a skill for publication (the first-publication pass); when building or pushing a new repo; when a repo sits at awaiting-first-push (conditional sync, the squash before the first push); before running First inclusion; when a commit's attribution looks wrong (Git identity); when a published skill's attribution block, licence statement or LICENSE is migrated to the house shape; before a plugin is submitted to a plugin directory
+Load triggers: after the sync cycle, before ranking candidates or presenting a shortlist; when the maintainer picks a skill for publication (the first-publication pass); when building or pushing a new repo, and once its first push is verified (the post-push steps); when a repo sits at awaiting-first-push (conditional sync, the squash before the first push); before running First inclusion; when a commit's attribution looks wrong (Git identity); when a published skill's attribution block, licence statement or LICENSE is migrated to the house shape; before a plugin is submitted to a plugin directory
 
 ### Standard repo structure (new repos)
 
@@ -258,6 +259,20 @@ gets the checks. The failure shape: a plan raises the
 cap and lists candidates as light on registry rows written before the
 structure gate existed, and most turn out flat at staging time.
 
+**Authoring pick — a pick with no installed and no staged copy is written
+first.** It is drafted by the companion task-observer's authoring route
+(`references/skill-authoring.md`, New skills: the install route named, the
+family siblings read, three evaluation scenarios, the attribution template,
+confidentiality layers 2–5 and 8–9, synthetic examples), from the
+observation that scoped it and the evidence its `reference:` names. One
+written brief per batch binds every drafter — structure, frontmatter shape,
+the confidentiality hard rules, the published-companion list, timelessness
+— kept under `skill-publishing/build-<date>/`. The parent reads every file
+of every draft before staging. The draft is staged like any `-pub` copy
+(the last bullet below) and only then enters the per-pick pass. Its gate
+verdict is "Install before push — no installed copy", the install precedes
+every other step of its push order, and nothing is pushed from the draft.
+
 Per pick, run the first-publication pass:
 
 - Confidentiality layers 2–5 incl. the cross-product re-identifiability
@@ -315,8 +330,14 @@ Per pick, run the first-publication pass:
   git reset --hard FETCH_HEAD && git remote add origin <url>`, then the
   gate-chained push. Update `registry.md` to `published` and stage the install
   bundle if publication changed the skill (restructure/cleanups must flow back
-  to the installed copy), appending its `skill-updates/PENDING.md` entry in the
-  same step (`SKILL.md`, Workspace state).
+  to the installed copy) or an authoring pick wrote it, under
+  `skill-updates/<date>-pub/<skill>/` with its `.skill` bundle, appending its
+  `skill-updates/PENDING.md` entry in the same step (`SKILL.md`, Workspace
+  state). Each such bundle is sent into the conversation with the harness's
+  file-send tool, one card per bundle captioned in one line (skill, version,
+  why it is installed before the push), beside its workspace path; a run that
+  only names the path has not delivered. Where no file-send tool exists, the
+  path and a change summary stand in.
 
 Nothing in Phase 2 is pushed by the session — the maintainer pushes, as always.
 
@@ -404,6 +425,28 @@ git bundle create <repo>-<date>.bundle HEAD main && git bundle verify <repo>-<da
 - The pre-flight (core, item 9) checks that every repo at
   `awaiting-first-push` carries exactly one commit before `REVIEW.md`
   hands it over.
+
+### After a verified first push — the post-push steps
+
+Once a newly published skill's push is verified on origin (the cadence's
+push verification), the run takes these steps for it, in this order, and
+reports each as done, not configured, or blocked with its cause:
+
+1. **The maintainer's website.** Run the site sync for the new skill through
+   the site-sync skill the configuration names; this skill carries no site
+   or CMS specifics. With no site-sync skill configured, the step is
+   reported as "not configured", never skipped silently.
+2. **The repo's About box.** Set the website field to the skill's page on
+   that site and add topics in the scheme the configuration names for the
+   existing repos. Writing it needs the maintainer's authentication, so the
+   route is the About dialog in his browser, verified by an API read-back of
+   `homepage` and `topics`.
+3. **The skill library index.** Add the skill to the maintainer's library
+   index — the hub repo's catalogue — as a commit through the ordinary
+   cycle.
+4. **The skill count.** Update it everywhere the configuration lists it.
+   The README is the source of the numbers; the user guide and every other
+   place take them from it (`references/readme-and-counts.md`).
 
 ### Plugin directory submission — the portal's verdict, not the local one
 

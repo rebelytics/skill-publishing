@@ -51,6 +51,17 @@ the review clones too, and inspection commands there run as `git
 Because all commit work happens in a sandbox clone, the grant is a convenience,
 not a prerequisite: no run is blocked by its absence.
 
+**Claim the cycle at the probe.** Two runs can share one workspace,
+and each would regenerate `REVIEW.md` and `registry.md` and write review
+clones. So the probe step reads `skill-publishing/.cycle-lock`, then writes
+it: one line, the session id and the UTC start time. A claim by another
+session younger than 12 hours is live, and every write to those three
+re-reads it first. A run that finds a live claim writes no `registry.md` row
+and no review clone (it reports what it would have written) and merges its
+own sections into `REVIEW.md` instead of regenerating it. The cycle releases
+its claim at its end by overwriting the line with `released <time>`, which
+needs no unlink; an older claim is stale, overwritten and named in the report.
+
 ### Critical: publish only installed skills — the freshness gate
 
 **Barrier first:** the review's completion marker (`review-started.txt`)
@@ -72,6 +83,9 @@ newest staging of the review that opened this session): then list it under
 self-clears once the maintainer installs the update. **The gate prints one
 verdict per skill** — in sync, Install before push (naming the exception),
 Blocked, or Unverifiable — so the report shows which branch decided it.
+**Install state reaches a delegate only as measured:** its brief states the
+digest compared and the installed mirror's sync time, never an "installed"
+relayed from the maintainer's summary or another run's report.
 **A third outcome — the installed side could not be read** (a refused or
 failed read): hold every skill under **"Unverifiable — installed side could
 not be read"**, naming the refused command and the reason given, and hand a
