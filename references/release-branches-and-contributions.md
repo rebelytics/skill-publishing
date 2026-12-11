@@ -259,8 +259,13 @@ puts the repo `under_test` in `registry.md` and holds its sync — see "Release
 branch under test"); and it **graduates by merging to `main` at the next
 interactive review** — fast-forward or merge commit, version bump, release — with
 each change's evidence listed in the merge report. It never accumulates
-indefinitely: one branch, one test period, one merge. `main` keeps taking the
-include-now changes and its own version bumps in the meantime.
+indefinitely: one branch, one test period, one merge. **Every run routes each
+item by its verdict, whatever the days left before the merge review:**
+include-now (safe-to-main) on `main` with its version bump, needs-testing onto
+the current branch line; a doc-only fix that makes sense is safe-to-main by
+default. The merge review then judges each needs-testing change on its
+evidence, and one with none stays on the branch for the next line ("A change
+merges only with evidence").
 
 **An unattended run folds contributions in itself, under three guards.**
 It applies the include-now rows (at a re-stage of the skill, for `main`)
@@ -477,8 +482,8 @@ days. So every cycle reads **comments**, repository-wide, not items:
    issue, comment and PR new since the last `since=`: the item, a verdict
    and the proposed edit. The verdicts: *include-now* (ships on `main`
    this run), *needs-testing* (goes on the current release branch, with a
-   row in its test plan — the next one only when the current branch's merge
-   review is too close for a test period), *already-covered* (name the file
+   row in its test plan, whatever the days left before its merge review;
+   "Folding contributions in"), *already-covered* (name the file
    and line that carries it), *decline* (with the reason), *decision* (the
    question the maintainer must answer). **The rows are computed, never
    listed by hand:** the item sweep's open numbers minus every number named

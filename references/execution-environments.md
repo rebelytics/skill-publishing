@@ -24,11 +24,12 @@ pushes. With no cadence in the configuration, ask before the first run.
 
 - **Every run syncs; the release day releases.** Every run commits
   safe-to-main changes on `main` as untagged version bumps and needs-test
-  changes on the release branch. The release day's run adds the ceremony:
-  the release merge with its evidence table, the tag, the GitHub release,
-  and the release notes ("Release branch under test"),
-  plus the curated-list check (`references/readme-and-counts.md`, "Curated
-  lists").
+  changes on the current release branch, whatever the days left before its
+  merge review; a doc-only fix that makes sense is safe-to-main by default.
+  The release day's run adds the ceremony: the release merge with its
+  evidence table, the tag, the GitHub release, and the release notes
+  ("Release branch under test"), plus the curated-list check
+  (`references/readme-and-counts.md`, "Curated lists").
 - **A carried unpushed commit is a base, not a block.** New syncs to that
   repo commit on top of it, the bundle range stays `origin/main..main`,
   nothing carried is rebuilt, and `REVIEW.md` lists per repo every carried
@@ -200,8 +201,7 @@ full recursive diff of the directory, not a check of `SKILL.md` alone (in a
 bridged session, a checksum listing on each side — see "Bridged cloud session"):
 
 - **Installed == newest staged** (modulo the frontmatter normalisation below), **or
-  no staged version exists** → the installed skill is current; proceed to sync
-  normally.
+  no staged version exists** → the installed skill is current; sync it normally.
 - **Installed ≠ newest staged** (any file added, removed or changed) → an uninstalled
   update exists. **Do NOT sync that skill.** List it in `REVIEW.md` and the run summary
   under **"Blocked — install pending update first"**, naming the staged path, and move
