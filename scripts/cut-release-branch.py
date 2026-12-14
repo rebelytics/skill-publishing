@@ -147,11 +147,11 @@ reference: "release/v{version}; staging skill-updates/{install}/{skill}; registr
 
 **Issue:** `{skill}` is running the `release/v{version}` line locally from {install}. The sync of its repo is held (`under_test` in the registry). A test period tests only what the period's activity happens to touch; every change on the branch needs evidence before it merges.
 
-**Test plan — one row per change on the branch.** Classify each as *exercised naturally* (say what would exercise it during the period) or *unlikely to fire naturally* (give the fixture, the procedure and the pass criterion). Fill this in before the session that cut the branch ends.
+**Test plan — one row per change on the branch.** Give every change a synthetic check (the fixture, the procedure and the pass criterion), and note beside it what would also exercise it during the period, if anything: a natural-only row rarely fires within one test week. Fill this in before the session that cut the branch ends.
 
-| # | change | class | evidence to collect | result |
+| # | change | synthetic check (fixture, procedure, pass criterion) | natural exercise, if any | result |
 |---|---|---|---|---|
-| 1 | | natural / synthetic | | |
+| 1 | | | | |
 
 **Merge review:** {merge_weekday} {merge} — the publishing session at least {min_days} days after the INSTALL date ({install}), not after the cut. The merge report lists every change beside its evidence; a change with neither does not merge. The merge clears `under_test` in the same act (`under_test: cleared <date> by merge v{version} (<sha>)`).
 

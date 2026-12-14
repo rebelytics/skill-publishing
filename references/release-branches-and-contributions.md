@@ -117,7 +117,10 @@ explicit marker for that state.
   the merge report. **The merge verifies the split is complete:** the
   branch tree after applying every needs-test hunk onto the built `main`
   equals the installed line byte for byte (`diff -r`); a difference is a
-  hunk unapplied or misclassed.
+  hunk unapplied or misclassed. **On a merge-review day the review also
+  stages the round's safe hunks against the current pre-merge `main`**
+  (`<skill>.main`): when the merge is held or partial, this session builds
+  `main` from that staging, so the safe changes ship whatever the decision.
 - **Naming and versions:** `release/vX.Y.Z`, where X.Y.Z is the version the
   branch will become. `main`'s version bumps whenever safe changes land there;
   the branch takes the next minor. The bump is made by the review that edits
@@ -127,10 +130,10 @@ explicit marker for that state.
 
 **A change merges only with evidence.** A test period tests what the period's
 activity happens to touch; for everything else the period is a delay, and a clean
-week certifies nothing it never ran. Each change on the branch is classified when
-the branch is cut as *exercised naturally by the test period* or *unlikely to fire
-naturally*; the second class gets a written check — fixture, procedure, pass
-criterion — recorded in the test plan the `under_test` field points at. **The
+week certifies nothing it never ran. Every change on the branch gets a written
+check when the branch is cut — fixture, procedure, pass criterion — recorded in the
+test plan the `under_test` field points at, with any natural exercise the period
+would give noted beside it: a natural-only row rarely fires within one test week. **The
 merge report lists every change beside its evidence** (natural exercise recorded,
 or synthetic check run and its result), next to the commit list. A change with
 neither does not merge — until two test weeks have passed without evidence; then
@@ -139,6 +142,12 @@ it in the merge report: a prose or instruction change, or a script change whose
 selftest is green, merges; an environment-specific change the maintainer cannot
 test locally merges with a please-confirm comment to its reporter; an untested
 executable artefact stays on the branch.
+
+**A partial merge rebuilds `references/ceilings.txt`, never takes it from the
+branch:** each line is declared at the built `main`'s count, its reason carrying
+the clauses of the changes merged, one `;`-separated clause per change; the branch
+keeps the rest. A branch line's reasons carry every earlier change, so a
+cherry-pick of it conflicts or ships reasons for content left behind.
 
 **GitHub mechanic to expect.** A contributor PR merged into the release branch
 keeps showing *open* until the branch reaches the PR's base, and GitHub refuses to
@@ -230,8 +239,8 @@ than a missed one, so `--selftest` runs the check against a registry that
 carries numbered candidate tables beside the Published table; run it after
 any edit to the script.
 The test plan the script creates is a skeleton: fill its table — one row
-per change on the branch, classed *natural* or *synthetic* with its
-evidence — before the session that cut the branch ends.
+per change on the branch, each with its synthetic check and pass criterion and
+any natural exercise noted beside it — before the session that cut the branch ends.
 
 ### Folding contributions in — the test-branch convention
 

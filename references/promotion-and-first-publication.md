@@ -142,6 +142,25 @@ account — on one repo, five commits authored under a personal address landed
 under a separate account and split the contribution graph. Per-repo config makes
 recurrence impossible regardless of global config.
 
+**In a bridged or scheduled session the identity reaches git through a config
+git loads itself, never through a command.** A command that holds the address,
+or reads it out of the configuration file, is the shape a privacy guard or the
+harness classifier refuses. So the maintainer keeps a private fragment beside
+the configuration file, `skill-publishing/.gitconfig-identity` — a `[user]`
+section with `name` and `email`, filled in by the maintainer, never by a run — and
+the build applies it per clone instead of the two `user.` lines, then checks it
+resolved without printing it:
+
+```bash
+git config --local include.path "<absolute path to skill-publishing>/.gitconfig-identity"
+git config --local --includes --get user.email >/dev/null || { echo "blocked on the identity pin"; exit 1; }
+```
+
+The path is re-applied at every build, since a mount path can change between
+sessions. Where no fragment exists and the pin is refused, the run stops that
+build and reports **"blocked on the identity pin — approve in an attended
+session"**; an unattended run never retries a refused pin through another route.
+
 Signing is pinned off for the same reason: a build environment's global
 config can sign every commit with a session key no account has registered,
 and the platform then shows each pushed commit as unverified. The sandbox
