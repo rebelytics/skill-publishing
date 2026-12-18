@@ -254,12 +254,23 @@ review session.
    prep work per candidate — and stop. Zero viable candidates is a valid
    outcome; say so and skip Phase 2. The session that receives the
    maintainer's pick records it in `registry.md`, where Phase 2 reads it.
+   **The invitation goes out unless a literal pick line exists** for the
+   coming release day: a line opening `Phase 2 pick for <weekday>
+   <YYYY-MM-DD>` or a `Publication plan` batch naming that date (core,
+   Workspace state). A candidates, held or expected line is never a pick:
+   with one and no pick line, issue the invitation and say in the report
+   that the candidates are not a pick. The failure shape: a run looking for
+   something to count against the cap reads "candidates … no pick recorded
+   yet" as a pick, skips the invitation, and the release-day task stops.
 
 ### Phase 2 — interactive (when the maintainer joins the run's conversation)
 
 The maintainer picks up to the **promotion cap** from the configuration file
-(default one); the publication task reads the pick from `registry.md` and, with
-no pick recorded, stops and reports. A pick line may record an exception to the
+(default one); the publication task reads the pick from `registry.md` (only the
+literal pick-line shapes of Phase 1 step 4) and, with no pick recorded, stops
+and reports — naming what any candidates line asks for instead (an attended
+review of a built skill before its first push, say), so the maintainer sees
+the next action, not only the stop. A pick line may record an exception to the
 cap in so many words; the task builds what the line says. **A pick line records
 the pick and any cap exception, nothing else.** Every first-publication cleanup
 is this pass's own work, staged under its own anchor

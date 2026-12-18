@@ -5,8 +5,8 @@ license: CC-BY-4.0
 metadata:
   author: Eoghan Henn and contributors
   source: https://github.com/rebelytics/skill-publishing
-  version: "1.20.0"
-  core_max_lines: "604"
+  version: "1.21.0"
+  core_max_lines: "608"
 ---
 
 # Skill Publishing
@@ -262,7 +262,7 @@ skill-publishing/
   status changes. Its *status* fields are authoritative; its *readiness
   assessments* are hypotheses whose evidence has expired — re-verify them
   against the current artefact before acting on them (see the promotion step).
-  Two entries the cycle reads directly:
+  Three entries the cycle reads directly:
   - **status `awaiting-first-push`** — the repo is built and its skill is
     installed, but the GitHub repo does not exist yet. Every pending human
     action needs a registry state the next run can read; without one, a parked
@@ -279,6 +279,10 @@ skill-publishing/
     default:** a row that has ever carried the field keeps `under_test:
     cleared DATE by merge vX.Y.Z (<sha>)`; cycle step 0 runs the script's
     `check` against the manifest before trusting any row.
+  - **the pick line** — the shortlist day's invitation and the Phase 2 task
+    both key on a line opening `Phase 2 pick for <weekday> <YYYY-MM-DD>` or a
+    `Publication plan` batch naming that date. A candidates, held or expected
+    line is no pick and says "not a pick" in so many words (Promotion step).
 - **Read `process-record.md`** at the start of a run that needs to know what has
   already been proven end-to-end, or when something behaves unexpectedly. Append
   to its "Validated so far" after any run that exercised a path for the first

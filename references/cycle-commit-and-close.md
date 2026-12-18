@@ -172,7 +172,9 @@ unpushed local `main` gives identical reject-safety via `reset --hard origin/mai
    prep work per candidate — or an explicit "no viable candidates this cycle".
 9. **The invitation.** Ask the maintainer to pick up to <cap> for Phase 2 —
    the promotion cap from the configuration file (default one); the pick is
-   recorded in `registry.md`.
+   recorded in `registry.md`. Skip it only for a literal pick line for the
+   coming release day, never for a candidates line (Promotion step, Phase 1
+   step 4).
 
 ### Pre-flight — run before writing REVIEW.md or handing anything back
 
