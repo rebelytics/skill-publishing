@@ -63,6 +63,14 @@ are what the push publishes — each offender named by sha:
                        git's trailer parser returns (`%(trailers:only)`); a
                        credit line sharing a paragraph with a `Refs #N` line
                        is prose to git and refuses.
+  3. full-tree-scan    --pre-bundle only: the clone's working tree is clean
+                       and `.git/confidentiality-scan.stamp`, written by a
+                       clean `confidentiality_scan.py --dates` pass over this
+                       clone, carries the digest of that tree (the scan's own
+                       tree_digest, imported). Missing or different refuses:
+                       the tree scan runs before the commits are built, and
+                       check 3 above never stands in for it. The push-side run
+                       does not read the stamp, which never leaves the sandbox.
   4. signature         --pre-bundle: every commit in scope must carry NO
                        signature (no `gpgsig` header) — a sandbox signature is
                        never the maintainer's. At push to --target-branch
@@ -1278,6 +1286,38 @@ def load_scan_module():
     return mod
 
 
+def check_tree_scan_stamp(rep, repo):
+    """--pre-bundle: a clean tree whose digest equals the stamp a clean
+    full-tree scan wrote into this clone's .git."""
+    mod = load_scan_module()
+    if mod is None or not hasattr(mod, "tree_digest"):
+        rep.result("3 full-tree-scan", "FAIL", ["confidentiality_scan.py with "
+                   "tree_digest not found beside this script"])
+        return
+    dirty = git(repo, "status", "--porcelain").strip()
+    if dirty:
+        rep.result("3 full-tree-scan", "FAIL", ["working tree not clean, so it is "
+                   "not the commit's tree:"] + dirty.splitlines()[:10])
+        return
+    stamp = pathlib.Path(repo) / ".git" / mod.STAMP_NAME
+    if not stamp.is_file():
+        rep.result("3 full-tree-scan", "FAIL", [f"no {mod.STAMP_NAME}: run "
+                   "confidentiality_scan.py --dates over this clone (0 NEW hits) "
+                   "before building or bundling"])
+        return
+    fields = dict(l.split(" ", 1) for l in stamp.read_text(encoding="utf-8").splitlines()
+                  if " " in l)
+    now = mod.tree_digest(repo)
+    ev = [f"stamp {fields.get('digest', '')[:12]} ({fields.get('utc', '?')}, "
+          f"{fields.get('terms', '?')} terms, dates {fields.get('dates', '?')}); "
+          f"tree now {now[:12]}"]
+    if fields.get("digest") != now:
+        rep.result("3 full-tree-scan", "FAIL", ev + ["the tree changed after the "
+                   "scan: re-run confidentiality_scan.py --dates over this clone"])
+    else:
+        rep.result("3 full-tree-scan", "PASS", ev)
+
+
 def check_reply_text(rep, paths, today=None):
     """Reply lint: each file is the exact text of one reply about to be
     posted. A weekday, a relative time, a yearless day and month, or a date
@@ -1953,6 +1993,32 @@ def selftest():
         expect("reply: a day, month and year in the past passes",
                reply(f"It shipped on 3 May {yr}.\n"),
                {"lint reply": "PASS"}, "past dates allowed: 1; hits: 0")
+    with tempfile.TemporaryDirectory() as d:
+        mod = load_scan_module()
+        sr = pathlib.Path(d, "stamp-repo")
+        sr.mkdir()
+        git(sr, "init", "-q", "-b", "main")
+        git(sr, "config", "user.name", "Maintainer")
+        git(sr, "config", "user.email", "me@example.org")
+        pathlib.Path(sr, "SKILL.md").write_text("# demo\n", encoding="utf-8")
+        git(sr, "add", "-A")
+        git(sr, "commit", "-q", "-m", "Demo")
+        expect("full-tree-scan: no stamp refuses",
+               lambda r: check_tree_scan_stamp(r, sr),
+               {"3 full-tree-scan": "FAIL"}, "no confidentiality-scan.stamp")
+        mod.write_stamps([str(sr)], 2)
+        expect("full-tree-scan: a stamp of the clean tree passes",
+               lambda r: check_tree_scan_stamp(r, sr),
+               {"3 full-tree-scan": "PASS"})
+        pathlib.Path(sr, "SKILL.md").write_text("# demo 2\n", encoding="utf-8")
+        git(sr, "commit", "-q", "-am", "Change after the scan")
+        expect("full-tree-scan: a tree changed after the scan refuses",
+               lambda r: check_tree_scan_stamp(r, sr),
+               {"3 full-tree-scan": "FAIL"}, "tree changed after the scan")
+        pathlib.Path(sr, "extra.md").write_text("x\n", encoding="utf-8")
+        expect("full-tree-scan: a dirty tree refuses",
+               lambda r: check_tree_scan_stamp(r, sr),
+               {"3 full-tree-scan": "FAIL"}, "not clean")
     print("SELFTEST: " + (f"FAILED ({len(fails)})" if fails else "all cases passed"))
     sys.exit(1 if fails else 0)
 
@@ -2056,6 +2122,8 @@ def main():
                           load_vendor_subject(a.config, repo_name), repo_name,
                           repo, scope, cfg.get("commit email", ""))
     check_credit_trailers(rep, repo, scope, cfg.get("commit email", ""))
+    if a.pre_bundle:
+        check_tree_scan_stamp(rep, repo)
     heads, heads_note = pr_heads(repo)
     check_signature(rep, repo, sha, a.target_branch, a.allow_unverifiable_signature,
                     a.pre_bundle, scope, cfg.get("signing key", ""),

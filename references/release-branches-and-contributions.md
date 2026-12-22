@@ -820,7 +820,15 @@ review; the two branches of one release get the same one. The checks:
    (`3 credit-trailers`): over the same commits, a `Co-authored-by:` or
    `Reported-by:` line that `%(trailers:only)` does not return refuses. A
    credit line sharing a paragraph with a `Refs #N` line is the usual case:
-   it shows in `git log` and credits nobody.
+   it shows in `git log` and credits nobody. **The tree scan is stamped
+   (`3 full-tree-scan`, `--pre-bundle` only):** a clean
+   `confidentiality_scan.py --dates` pass over a clone writes
+   `.git/confidentiality-scan.stamp` with the digest of its working tree,
+   and the sandbox run refuses a clean tree whose digest has no matching
+   stamp. Check 3 reads messages and a passing message check reads like a
+   scan result, so the tree scan once ran only after the commits were
+   built; the stamp makes the order structural. It stays in `.git`, so the
+   push-side run never sees it and the maintainer's push is unchanged.
 4. **Signature.** Two sides of one property. **In the sandbox
    (`--pre-bundle`)** every commit in scope must carry **no** signature —
    no `gpgsig` header — because a sandbox signature is never the

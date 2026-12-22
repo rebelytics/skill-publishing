@@ -61,6 +61,15 @@ blocks, tokens in other non-Markdown files — because an extract that bounds a
 reader's attention must state its own boundary, or reading it passes for the
 check.
 
+A clean full-tree pass with --dates (0 NEW hits) over a directory that is
+a git working tree leaves a stamp in that clone's .git directory
+(`.git/confidentiality-scan.stamp`): the digest of every file outside .git,
+the term count and the date shapes that ran. pre-push-check.py --pre-bundle
+recomputes the digest over the built commit's clean working tree and
+refuses without a matching stamp, so a passing commit-message check can
+never stand in for the tree scan. The stamp lives in .git, so it is never
+committed and never travels in a bundle; the push-side run does not read it.
+
 Usage:
   confidentiality_scan.py --config CONFIG.md [--baseline BASELINE.md] [--dates] PATH...
   confidentiality_scan.py --config CONFIG.md --dates [--drafts] replies.md
@@ -551,6 +560,41 @@ def classified(baseline, path, term, root=None):
         keys.append(repo_key(path, root).lower())
     return any(bt == t and any(bp in k for k in keys) for bp, bt in baseline)
 
+STAMP_NAME = "confidentiality-scan.stamp"
+
+
+def tree_digest(root):
+    """sha256 over every file outside .git, by relative path and content.
+    pre-push-check.py imports this function, so the two sides cannot
+    compute different digests."""
+    import hashlib
+    rootp = pathlib.Path(root)
+    h = hashlib.sha256()
+    for f in sorted(x for x in rootp.rglob("*")
+                    if x.is_file() and ".git" not in x.relative_to(rootp).parts):
+        h.update(f.relative_to(rootp).as_posix().encode() + b"\0")
+        h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def write_stamps(paths, n_terms):
+    """After a clean --dates pass: one stamp per scanned git working tree."""
+    out = []
+    for root in paths:
+        rootp = pathlib.Path(root)
+        git_dir = rootp / ".git"
+        if not (rootp.is_dir() and git_dir.is_dir()):
+            continue
+        digest = tree_digest(rootp)
+        (git_dir / STAMP_NAME).write_text(
+            f"digest {digest}\nterms {n_terms}\n"
+            f"dates {','.join(n for n, _ in DATE_SHAPES)}\n"
+            f"utc {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n",
+            encoding="utf-8")
+        out.append(f"stamp written: {rootp.name} ({digest[:12]})")
+    return out
+
+
 def main():
     if "--selftest" in sys.argv[1:]:
         selftest()
@@ -591,6 +635,9 @@ def main():
                   f"{s['past_ok']} elapsed dates allowed")
     for h in s["new"]:
         print("NEW:", h)
+    if a.dates and not a.drafts and not s["new"]:
+        for line in write_stamps(a.paths, len(terms)):
+            print(line)
     sys.exit(1 if s["new"] else 0)
 
 

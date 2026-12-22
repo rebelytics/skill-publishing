@@ -38,7 +38,10 @@ restructure as two commits, pushed together).
 <config file> --repo <sandbox clone> --pre-bundle` — observation numbers,
 review-cadence dating, client names and internal process in the message
 are hard stops, the changed-file set is checked against the message's
-claim, and any signed commit refuses. The rule existed and was still
+claim, any signed commit refuses, and a tree with no matching stamp from
+step 4's clean `--dates` scan refuses (`3 full-tree-scan`) — so the scan
+runs after the sync and any README regeneration, and again after any
+later edit. The rule existed and was still
 broken at generation time: check the draft, never the intention.
 The per-repo identity snippet and the mis-attribution remedy are in
 `references/promotion-and-first-publication.md` (Git identity) — load it
@@ -200,7 +203,7 @@ delegation drops every step no brief names.
 4. The synced content was scanned by `scripts/confidentiality_scan.py
    --dates` over the full working tree **before the commits were built** —
    item 3's check 3 reads commit messages only and never stands in for it,
-   however its output reads: the term count it printed matches the fenced block, and the
+   and `3 full-tree-scan` refuses a tree the scan did not stamp: the term count it printed matches the fenced block, and the
    **date shapes it reports having run are recorded here by name** (not "the
    scan passed" — a count from an enumerated set of shapes is a lower bound).
    The content was also grepped for the names of installed-but-unpublished
