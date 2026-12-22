@@ -198,7 +198,9 @@ delegation drops every step no brief names.
    repo's `CONTRIBUTING.md` promises a crediting convention, check the draft
    against what it promises.
 4. The synced content was scanned by `scripts/confidentiality_scan.py
-   --dates`: the term count it printed matches the fenced block, and the
+   --dates` over the full working tree **before the commits were built** —
+   item 3's check 3 reads commit messages only and never stands in for it,
+   however its output reads: the term count it printed matches the fenced block, and the
    **date shapes it reports having run are recorded here by name** (not "the
    scan passed" — a count from an enumerated set of shapes is a lower bound).
    The content was also grepped for the names of installed-but-unpublished

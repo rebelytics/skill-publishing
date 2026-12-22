@@ -37,7 +37,10 @@ are what the push publishes — each offender named by sha:
                        the body is prose and claims nothing. On that line a
                        bare word naming a file in the tree, or LICENSE,
                        README, CONTRIBUTING or NOTICE, is a path too.
-  3. confidentiality   `#1\\d{3}` anywhere in the message of any commit in
+  3. confidentiality   Commit MESSAGES only — the working tree is cycle step
+                       4's confidentiality_scan.py, which this check never
+                       replaces (its output line says so).
+                       `#1\\d{3}` anywhere in the message of any commit in
                        scope (an observation id), any internal filename
                        (PENDING.md, registry.md, process-record.md,
                        skill-updates/), and any term from the config's
@@ -500,7 +503,10 @@ def check_confidentiality(rep, message, terms, vendor_terms=(), repo_name="",
         for t in terms:
             if t.lower() in low and t.lower() not in exempt:
                 hits.append(f"{tag}tripwire term {t!r}")
-    ev = [f"terms checked: {len(terms)}; internal filenames checked: "
+    ev = ["scope: commit messages in range only, never the working tree — "
+          "the full-tree scan is cycle step 4's confidentiality_scan.py, "
+          "and a PASS here says nothing about it",
+          f"terms checked: {len(terms)}; internal filenames checked: "
           f"{len(INTERNAL_FILES)}; observation-id shape checked; messages "
           f"read: {len(messages)}"
           + (" (every unpushed commit)" if messages[0][0] else " (one)")]
