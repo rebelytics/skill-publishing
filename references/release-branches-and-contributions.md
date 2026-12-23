@@ -150,6 +150,20 @@ the clauses of the changes merged, one `;`-separated clause per change; the bran
 keeps the rest. A branch line's reasons carry every earlier change, so a
 cherry-pick of it conflicts or ships reasons for content left behind.
 
+**A release merge is built only on a `main` that equals origin, and its
+push signs the one merge commit in place.** Push `main`'s outgoing commits
+and the branch's own commits first, each through the gate, so the merge
+commit is the only commit in `origin/main..main`. Its push line amends
+that commit to sign it, then gates, then pushes — `git commit --amend
+--no-edit -S && python3 scripts/pre-push-check.py --config <config file>
+--repo <review clone> && git push origin main` — with the tag (made after
+the amend, which changes the sha) and the branch deletion chained after
+it. Never sign it with a rebase. By git's documented behaviour, `git
+rebase` without `--rebase-merges` drops merge commits and replays the
+merged commits as one linear series, and with `--rebase-merges` it
+recreates each merge by running it again, so its conflict resolution has
+to be redone: either way the pushed history is not the merge reviewed.
+
 **GitHub mechanic to expect.** A contributor PR merged into the release branch
 keeps showing *open* until the branch reaches the PR's base, and GitHub refuses to
 re-base it onto the release branch once the branch already contains every PR
@@ -171,7 +185,7 @@ test line into `main`), and the **parked test-plan observation** (without
 it the merge review has no plan and no date). So the cut is one command:
 
 ```bash
-python3 scripts/cut-release-branch.py --workspace <workspace> cut <skill> <X.Y.Z> <install-date> --min-days 2 --weekday <weekday>
+python3 scripts/cut-release-branch.py --workspace <workspace> cut <skill> <X.Y.Z> <install-date>
 ```
 
 Given the workspace root, the skill, the version the branch will become
@@ -192,11 +206,9 @@ four-digit prefix already exists in either directory. It refuses before
 writing anything if any of the three targets is unwritable or the registry
 has no row for the skill; `--dry-run` prints the id and the date it would
 write. The merge review date it writes is the earliest merge, the install
-date plus the days of use (previous section). The script derives it as the
-first `--weekday` at least `--min-days` after install, and its defaults
-(Friday, 3) encode a fixed weekday, so the command passes both, `<weekday>`
-being the weekday two days after the install date: the date written is
-then the install date plus two days.
+date plus the days of use (previous section): `--min-days`, default 2, on
+any weekday; `--weekday <day>` moves it on to that weekday for a
+maintainer who anchors merges to one day.
 
 **Only the skills the configuration lists get a branch, and only for
 script and session-start changes.** The configuration's

@@ -75,11 +75,12 @@ manifest heading only between delimiters (space, backtick, asterisk,
 parenthesis, slash, colon, comma), never across a dot.
 
 The merge review date is derived ONE way everywhere it is written: the
-publishing session on a fixed weekday (default Friday) that falls at least
---min-days (default 3) after the branch line is INSTALLED — not cut. A
-Monday install merges that Friday (the maintainer's decided case); an
-install on Wednesday or later runs to the second Friday, so the line always
-has several real sessions behind it before the merge decision.
+INSTALL date of the branch line (not the cut) plus --min-days (default 2),
+on any weekday (--weekday, default any). It is the earliest merge, never an
+appointment: the review runs in the first publishing session on or after
+it, after a day or two of the maintainer's own use. --weekday <day> moves
+the date on to the first such weekday, for a maintainer who anchors merges
+to one day of the week.
 
 Workspace layout assumed (override with --registry, --manifest, --obs-log,
 --repos, --config):
@@ -105,6 +106,8 @@ sys.dont_write_bytecode = True  # a check run from a staged copy must not change
 
 WEEKDAYS = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
             "friday": 4, "saturday": 5, "sunday": 6}
+WEEKDAY_NAMES = {v: k.capitalize() for k, v in WEEKDAYS.items()}
+ANY_WEEKDAY = "any"  # --weekday default: the date is install + min-days
 UT_VALUE_RE = re.compile(
     r"under_test:\s*(release/v[^\s`*|]+(?:\s*\([^)]*\))?|cleared\b[^`*|]*)")
 RELEASE_RE = re.compile(r"release/v(\d+\.\d+\.\d+)")
@@ -153,14 +156,14 @@ reference: "release/v{version}; staging skill-updates/{install}/{skill}; registr
 |---|---|---|---|---|
 | 1 | | | | |
 
-**Merge review:** {merge_weekday} {merge} — the publishing session at least {min_days} days after the INSTALL date ({install}), not after the cut. The merge report lists every change beside its evidence; a change with neither does not merge. The merge clears `under_test` in the same act (`under_test: cleared <date> by merge v{version} (<sha>)`).
+**Merge review:** {merge_weekday} {merge} or later — the first publishing session on or after {merge}, after a day or two of the maintainer's own use ({min_days} days from the INSTALL date {install}, not from the cut). The merge report lists every change beside its evidence; a change with neither does not merge. The merge clears `under_test` in the same act (`under_test: cleared <date> by merge v{version} (<sha>)`).
 
 **Principle:** a branch is cut together with its test plan, its hold and its manifest entry, in one act — this observation, the registry field and the manifest entry were written by the same command and must never disagree.
 """
 
 MANIFEST_ENTRY = """## {install} — {skill} `release/v{version}` branch line — release-branch staging (cut by cut-release-branch.py)
 
-Staging anchor: `skill-updates/{install}/{skill}` — the `release/v{version}` line, installed {install}. Registry row carries `under_test: release/v{version} (since {install})` (previous value: {replaced}). Test plan: entry **{id}** (parked; unparks for the {merge_weekday} {merge} merge review — the publishing session at least {min_days} days after install). While `under_test` is set, any staged copy of this skill seeds from the branch line, never from live.
+Staging anchor: `skill-updates/{install}/{skill}` — the `release/v{version}` line, installed {install}. Registry row carries `under_test: release/v{version} (since {install})` (previous value: {replaced}). Test plan: entry **{id}** (parked; unparks for the merge review — the first publishing session on or after {merge_weekday} {merge}, after a day or two of the maintainer's own use). While `under_test` is set, any staged copy of this skill seeds from the branch line, never from live.
 
 """
 
@@ -179,9 +182,13 @@ def test_branch_skills(config):
     return names, f"test_branch_skills: in {config}"
 
 
-def merge_review_date(install, min_days, weekday):
+def merge_review_date(install, min_days, weekday=None):
+    """The earliest merge: install + min_days; with a weekday (0-6), the
+    first such weekday on or after that date. None means any weekday."""
+    if min_days < 0:
+        sys.exit(f"FATAL: --min-days {min_days} is negative")
     d = install + datetime.timedelta(days=min_days)
-    while d.weekday() != weekday:
+    while weekday is not None and d.weekday() != weekday:
         d += datetime.timedelta(days=1)
     return d
 
@@ -237,9 +244,10 @@ def cmd_cut(a):
                  f"branches ({where}: {', '.join(sorted(allowed)) or 'none'}); "
                  f"it ships on main with a version bump")
     install = datetime.date.fromisoformat(a.install_date)
-    weekday = WEEKDAYS[a.weekday.lower()]
+    wd = a.weekday.lower()
+    weekday = None if wd == ANY_WEEKDAY else WEEKDAYS[wd]
     merge = merge_review_date(install, a.min_days, weekday)
-    merge_wd = a.weekday.capitalize()
+    merge_wd = WEEKDAY_NAMES[merge.weekday()]
     today = datetime.date.today().isoformat()
 
     registry = pathlib.Path(a.registry or ws / "skill-publishing" / "registry.md")
@@ -269,7 +277,8 @@ def cmd_cut(a):
 
     obs_id, floor = derive_id(log_dir)
     print(f"cut {a.skill} release/v{a.version}: installed {install}, "
-          f"merge review {merge_wd} {merge} (>= {a.min_days} days after install)")
+          f"merge review {merge_wd} {merge} (install + {a.min_days} days; the "
+          f"first publishing session on or after it)")
     if a.dry_run:
         print(f"dry run — would write: test-plan entry {obs_id:04d}, {registry.name} row, "
               f"{manifest}, {anchor}")
@@ -849,8 +858,8 @@ def selftest_cut_withdraw():
         base = dict(workspace=str(ws), registry=None, manifest=None, obs_log=None,
                     repos=None, config=None, skill=None)
         if cmd == "cut":
-            base.update(version="2.0.0", install_date="2030-01-07", min_days=3,
-                        weekday="friday", cell=3, dry_run=False)
+            base.update(version="2.0.0", install_date="2030-01-07", min_days=2,
+                        weekday="any", cell=3, dry_run=False)
         base.update(kw)
         return argparse.Namespace(**base)
 
@@ -916,12 +925,46 @@ def selftest_cut_withdraw():
                                          reason="again"))
         expect("withdraw twice: the second is refused (no hold left)",
                code == 1 and "carries no release/ hold" in out, out)
+
+    # The merge review date: install + min-days on any weekday by default.
+    cli = build_parser().parse_args(["cut", "alpha-skill", "2.0.0", "2030-01-07"])
+    expect("cut: the CLI defaults are --weekday any, --min-days 2",
+           cli.weekday == "any" and cli.min_days == 2,
+           f"weekday={cli.weekday!r} min_days={cli.min_days!r}")
+    d = datetime.date
+    for name, install, days, wd, want in (
+            ("Monday install, default: Wednesday", d(2030, 1, 7), 2, None, d(2030, 1, 9)),
+            ("Thursday install, default: Saturday, no weekday skip",
+             d(2030, 1, 10), 2, None, d(2030, 1, 12)),
+            ("min-days 0 on any weekday: the install date itself",
+             d(2030, 1, 10), 0, None, d(2030, 1, 10)),
+            ("--weekday friday --min-days 3 still moves on to the Friday",
+             d(2030, 1, 9), 3, 4, d(2030, 1, 18))):
+        got = merge_review_date(install, days, wd)
+        expect(f"merge date: {name}", got == want, f"got {got}, want {want}")
+    with tempfile.TemporaryDirectory() as d_:
+        ws = workspace(d_, "test_branch_skills: alpha-skill\n")
+        code, out = run(cmd_cut, ns(ws, "cut", skill="alpha-skill"))
+        plan = next((ws / "skill-observations" / "observation-log").glob("0001-*.md")).read_text()
+        man = (ws / "skill-updates" / "PENDING.md").read_text()
+        reg = (ws / "skill-publishing" / "registry.md").read_text()
+        expect("cut, default flags: every copy of the date is install + 2 days, "
+               "and the text names the first session on or after it",
+               code == 0 and "\nparked_until: 2030-01-09\n" in plan
+               and "merge review Wednesday 2030-01-09" in reg
+               and "the first publishing session on or after 2030-01-09, after a "
+                   "day or two of the maintainer's own use" in plan
+               and "the first publishing session on or after Wednesday 2030-01-09, "
+                   "after a day or two of the maintainer's own use" in man
+               and "at least" not in plan and "Friday" not in plan + man, out)
+        code, out = run(cmd_cut, ns(ws, "cut", skill="alpha-skill", version="2.1.0",
+                                    dry_run=True, weekday="friday", min_days=3))
+        expect("cut --weekday friday --min-days 3 (dry run): the date is the Friday",
+               code == 0 and "merge review Friday 2030-01-11" in out, out)
     return failed
 
 
-def main():
-    if "--selftest" in sys.argv[1:]:
-        selftest()
+def build_parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workspace", default=".", help="workspace root")
     ap.add_argument("--registry"); ap.add_argument("--manifest")
@@ -934,8 +977,12 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("cut")
     c.add_argument("skill"); c.add_argument("version"); c.add_argument("install_date")
-    c.add_argument("--min-days", type=int, default=3)
-    c.add_argument("--weekday", default="friday", choices=sorted(WEEKDAYS))
+    c.add_argument("--min-days", type=int, default=2,
+                   help="days of use after install before the earliest merge")
+    c.add_argument("--weekday", default=ANY_WEEKDAY,
+                   choices=[ANY_WEEKDAY] + sorted(WEEKDAYS),
+                   help="any (default): the date is install + min-days; a "
+                        "weekday moves it on to the first such day")
     c.add_argument("--cell", type=int, default=3,
                    help="table cell to prepend the field to when the row has none")
     c.add_argument("--dry-run", action="store_true")
@@ -946,7 +993,13 @@ def main():
     k = sub.add_parser("check")
     k.add_argument("skill", nargs="?")
     k.set_defaults(fn=cmd_check)
-    a = ap.parse_args()
+    return ap
+
+
+def main():
+    if "--selftest" in sys.argv[1:]:
+        selftest()
+    a = build_parser().parse_args()
     a.fn(a)
 
 
