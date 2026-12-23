@@ -1,14 +1,14 @@
 # Promotion and first publication — skill-publishing reference
 
-Reference file for the `skill-publishing` skill (CC BY 4.0 — Eoghan Henn and contributors). Load after the sync cycle
-before ranking candidates, when the maintainer picks a skill for
+Reference file for the `skill-publishing` skill (CC BY 4.0 — Eoghan Henn and contributors). Load when a session creates
+a new skill, after the sync cycle before ranking candidates, when the maintainer picks a skill for
 publication, when building or pushing a new repo, when a repo sits at
 `awaiting-first-push`, after a new skill's first push is verified, and
 before running First inclusion. Sections below
 were moved from the skill core or added here as the step grew; headings and
 step numbers match the core's cross-references, which resolve by name.
 
-Load triggers: after the sync cycle, before ranking candidates or presenting a shortlist; when the maintainer picks a skill for publication (the first-publication pass); when building or pushing a new repo, and once its first push is verified (the post-push steps); when a repo sits at awaiting-first-push (conditional sync, the squash before the first push); before running First inclusion; when a commit's attribution looks wrong (Git identity); when a published skill's attribution block, licence statement or LICENSE is migrated to the house shape; before a plugin is submitted to a plugin directory
+Load triggers: the promotion step (when a session creates a new skill and records its publishing decision, or after the sync cycle before ranking candidates or presenting a shortlist); when the maintainer picks a skill for publication (the first-publication pass); when building or pushing a new repo, and once its first push is verified (the post-push steps); when a repo sits at awaiting-first-push (conditional sync, the squash before the first push); before running First inclusion; when a commit's attribution looks wrong (Git identity); when a published skill's attribution block, licence statement or LICENSE is migrated to the house shape; before a plugin is submitted to a plugin directory
 
 ### Standard repo structure (new repos)
 
@@ -39,7 +39,7 @@ pointer list naming a file in it), or a `SKILL.md` above the line budget the
 review sets with nothing loaded on demand. The budget itself is the review's
 call (the authoring reference in the task-observer skill states it), so the
 retrofit trigger for a large existing core belongs to the review. The
-gate is checked twice: at Phase 1 readiness (below) and at the first-push
+gate is checked twice: at the readiness checks (below) and at the first-push
 pre-flight (core, item 12), where a flat repo fails the way a missing
 `LICENSE` does. The restructure is prep work done **at the live skill**
 through the ordinary review-and-install path — never in the repo, because
@@ -209,12 +209,33 @@ measured against the local commit as usual.
 
 ## Promotion step
 
-Two phases on the configured cadence (core, Configuration): Phase 1 runs
-**after** the sync cycle in the shortlist day's run and ends in that run's
-report; Phase 2 is its own task on the release day, independent of the
-review session.
+A skill reaches publication by a decision recorded when it is created; a
+periodic shortlist (Phase 1) runs only where the configuration's Cadence
+names a shortlist day. Phase 2 builds every recorded pick in the next
+publishing run.
 
-### Phase 1 — autonomous (part of the scheduled run)
+### The creation-time decision — the default path
+
+**The session that creates a new skill records two decisions with the
+maintainer, in its `registry.md` row:** publishing candidate yes or no,
+and — for a yes — ready now, or needs more time with the condition that
+makes it ready ("ready once its examples are synthetic"). Both are the
+maintainer's answers, never the session's inference; a session that
+cannot ask records `decision: not asked` and the next attended run asks.
+**A ready-now decision is written as a pick line** (Phase 1 step 4 shape)
+for the next publishing run, so the first-publication build reads it with
+no shortlist in between; the pass re-verifies it like any pick no Phase 1
+run checked (Phase 2). A needs-time row is re-read whenever work touches
+the skill: once the condition holds, the maintainer's yes turns it into a
+pick line. An open-source-typed installed skill with no decision — no row,
+or a row without one — is asked about in the next attended run's report.
+
+### Phase 1 — the periodic shortlist (only where a shortlist day is configured)
+
+Applies ONLY when the configuration's Cadence names a shortlist day, and
+runs **after** the sync cycle in that day's run, ending in its report. With
+no shortlist day, skip this section entirely: the creation-time decision is
+the path.
 
 1. **Refresh the candidate list.** Scan the installed skills mount for
    open-source-typed skills not yet in `registry.md` (the list grows between
@@ -255,18 +276,19 @@ review session.
    outcome; say so and skip Phase 2. The session that receives the
    maintainer's pick records it in `registry.md`, where Phase 2 reads it.
    **The invitation goes out unless a literal pick line exists** for the
-   coming release day: a line opening `Phase 2 pick for <weekday>
+   coming publication build: a line opening `Phase 2 pick for <weekday>
    <YYYY-MM-DD>` or a `Publication plan` batch naming that date (core,
    Workspace state). A candidates, held or expected line is never a pick:
    with one and no pick line, issue the invitation and say in the report
    that the candidates are not a pick. The failure shape: a run looking for
    something to count against the cap reads "candidates … no pick recorded
-   yet" as a pick, skips the invitation, and the release-day task stops.
+   yet" as a pick, skips the invitation, and the build stops.
 
 ### Phase 2 — interactive (when the maintainer joins the run's conversation)
 
 The maintainer picks up to the **promotion cap** from the configuration file
-(default one); the publication task reads the pick from `registry.md` (only the
+(default one), at creation time or from a shortlist; the publication build
+reads the pick from `registry.md` (only the
 literal pick-line shapes of Phase 1 step 4) and, with no pick recorded, stops
 and reports — naming what any candidates line asks for instead (an attended
 review of a built skill before its first push, say), so the maintainer sees

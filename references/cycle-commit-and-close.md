@@ -171,12 +171,16 @@ unpushed local `main` gives identical reject-safety via `reset --hard origin/mai
    the release day, the **"Curated lists"** line from the curated-list
    check: rows moved by the staleness rule, rows added, row PRs triaged,
    "no changes", or "no curated list configured".
-8. **Promotion shortlist** (the run the cadence names). The ranked top ~5 with a one-line case each and the
-   prep work per candidate — or an explicit "no viable candidates this cycle".
-9. **The invitation.** Ask the maintainer to pick up to <cap> for Phase 2 —
+8. **Promotion.** The publishing decisions recorded since the last run,
+   each ready-now pick built, and any open-source-typed skill with no
+   decision (Promotion step, the creation-time decision). On the shortlist day,
+   where the configuration names one, also the ranked top ~5 with a
+   one-line case each and the prep work per candidate — or an explicit
+   "no viable candidates this cycle".
+9. **The invitation** (shortlist day only). Ask the maintainer to pick up to <cap> for Phase 2 —
    the promotion cap from the configuration file (default one); the pick is
    recorded in `registry.md`. Skip it only for a literal pick line for the
-   coming release day, never for a candidates line (Promotion step, Phase 1
+   coming build, never for a candidates line (Promotion step, Phase 1
    step 4).
 
 ### Pre-flight — run before writing REVIEW.md or handing anything back

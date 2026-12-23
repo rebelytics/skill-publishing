@@ -1,11 +1,11 @@
 ---
 name: skill-publishing
-description: "Publishes agent skills as open-source repositories and keeps published repos byte-identical to the installed copies. Load whenever the work involves publishing or open-sourcing a skill, a review's publishing run, syncing a skill repo, creating a skill repo, README or LICENSE, reviewing a diff or bundle before a push, promotion shortlists or candidate ranking, git bundles for review, the freshness gate, upstream drift, issue/PR checks on skill repos, a release branch under test, folding community issues and PRs into a release, a repo awaiting its first push, or the pipeline's registry.md, REVIEW.md or process-record.md. Also trigger on 'publish this skill', 'sync the skill repos', 'can this go open source', 'what should we publish next', 'the publishing pipeline'. Requires the companion skill task-observer, whose observation log, staging and reviews this pipeline reads and writes."
+description: "Publishes agent skills as open-source repositories and keeps published repos byte-identical to the installed copies. Load whenever the work involves publishing or open-sourcing a skill, a review's publishing run, syncing a skill repo, creating a skill repo, README or LICENSE, reviewing a diff or bundle before a push, a new skill's publishing decision, candidate ranking or shortlists, git bundles for review, the freshness gate, upstream drift, issue/PR checks on skill repos, a release branch under test, folding community issues and PRs into a release, a repo awaiting its first push, or the pipeline's registry.md, REVIEW.md or process-record.md. Also trigger on 'publish this skill', 'sync the skill repos', 'can this go open source', 'what should we publish next', 'the publishing pipeline'. Requires the companion skill task-observer, whose observation log, staging and reviews this pipeline reads and writes."
 license: CC-BY-4.0
 metadata:
   author: Eoghan Henn and contributors
   source: https://github.com/rebelytics/skill-publishing
-  version: "1.22.0"
+  version: "1.23.0"
   core_max_lines: "608"
 ---
 
@@ -32,17 +32,17 @@ from this core file. If you notice an episode was handled without its reference 
   before the first commit (step 5) — in a run with no commit, before the
   report — and keep it to hand through the pre-flight.**
 - `references/promotion-and-first-publication.md` — the promotion step
-  (both phases, including the progressive-disclosure structure gate), the
+  (the creation-time decision, both phases, the structure gate), the
   standard repo structure and licence for new repos, git identity pinning and
   mis-attribution repair, the parked repo's conditional sync and squash, the
   first-inclusion procedure for a published repo with no review clone, and the
-  plugin-directory submission. **Load after the sync cycle before ranking
-  candidates, when the maintainer picks a skill for publication, when building
+  plugin-directory submission. **Load when a session creates a new skill,
+  after the sync cycle before ranking candidates, when the maintainer picks a skill for publication, when building
   or pushing a new repo and once its first push is verified (the post-push
   steps), when a repo sits at `awaiting-first-push`, before
   running First inclusion, and before a plugin-directory submission.**
 - `references/release-branches-and-contributions.md` — the release branch
-  under test (hold, the merge review on the configured release day, merge evidence,
+  under test (hold, the merge review after a day or two of use, merge evidence,
   GitHub mechanic),
   cutting a branch with `scripts/cut-release-branch.py`,
   folding contributions in via the test branch (the unattended run's three
@@ -114,7 +114,7 @@ Named cross-references in this skill ("see Release branch under test",
 | No dated first-party claims — in commit messages OR skill files | `SKILL.md` |
 | Standard repo structure (new repos); Licence; Attribution migration — every line the shape touches | `references/promotion-and-first-publication.md` |
 | Registry-publishing CI — gate releases on a version change | `references/readme-and-counts.md` |
-| Promotion step (Phase 1 — autonomous, incl. the structure gate; Phase 2 — interactive); Plugin directory submission | `references/promotion-and-first-publication.md` |
+| Promotion step (The creation-time decision; Phase 1 — the periodic shortlist; Phase 2 — interactive); Plugin directory submission | `references/promotion-and-first-publication.md` |
 | Contributions — the sweep every cycle | `SKILL.md` |
 | Cutting a release branch — one scripted act; Folding contributions in — the test-branch convention; Closing keywords bind to one reference each; Monitoring — every cycle; Monitoring — the repo-wide comment sweep; Responding — when issues and PRs need answers; Push gate — `scripts/pre-push-check.py` stands between the work and the push; Credit is per-surface — the credit contract | `references/release-branches-and-contributions.md` |
 | Excluded | `SKILL.md` |
@@ -144,9 +144,9 @@ path the user's setup pins. **Read it at the start of every run.** It supplies:
 - **Post-push steps** — the site-sync skill for the maintainer's website, the
   repo topic scheme, the library index and every place the skill count
   appears (`references/promotion-and-first-publication.md`, post-push steps).
-- **Promotion cap** — the most new skills taken into Phase 2 per cycle (default one when the key is absent).
-- **Cadence** — the review session's run days, the release day and the
-  shortlist day (`references/execution-environments.md`, cadence).
+- **Promotion cap** — the most new skills built for first publication per cycle (default one when the key is absent).
+- **Cadence** — the review session's run days, the release day and an optional
+  shortlist day (absent: no periodic shortlist) (`references/execution-environments.md`, cadence).
 - **Contribution-response style** — the maintainer's register and reply
   conventions for drafted issue/PR comments, and the browser in which
   comment pre-fills are prepared (see Contributions below).
@@ -273,14 +273,14 @@ skill-publishing/
     the branch's test plan — the sync of that repo is held. See "Release
     branch under test". The field is **written by `scripts/cut-release-branch.py`,
     the one act that cuts the branch** — manifest entry, registry field and
-    parked test plan together, the merge review being the configured release day
-    at least three days after INSTALL — and **cleared by the merge in the same act**,
+    parked test plan together, the merge review being the next publishing session
+    after a day or two of use from INSTALL — and **cleared by the merge in the same act**,
     never as a downstream chore. **An absent field is an assertion, not a
     default:** a row that has ever carried the field keeps `under_test:
     cleared DATE by merge vX.Y.Z (<sha>)`; cycle step 0 runs the script's
     `check` against the manifest before trusting any row.
-  - **the pick line** — the shortlist day's invitation and the Phase 2 task
-    both key on a line opening `Phase 2 pick for <weekday> <YYYY-MM-DD>` or a
+  - **the pick line** — written by a ready-now creation-time decision or a
+    shortlist pick; the first-publication build keys on a line opening `Phase 2 pick for <weekday> <YYYY-MM-DD>` or a
     `Publication plan` batch naming that date. A candidates, held or expected
     line is no pick and says "not a pick" in so many words (Promotion step).
 - **Read `process-record.md`** at the start of a run that needs to know what has
@@ -316,8 +316,8 @@ separate distribution posts ships as a single repo — one distribution unit, on
 repo (the `*-extras` helper set is one such unit).
 
 **Repos are created through the promotion step** (below) — up to the promotion
-cap from the configuration file (default one) per cycle, picked by the
-maintainer from the shortlist, and often fewer or none once the
+cap from the configuration file (default one) per cycle, decided by the
+maintainer when each skill is created, and often fewer or none once the
 backlog of mature candidates drains. An existing post on the maintainer's own
 site covering a skill's topic **boosts its rank**, but the absence of one never
 blocks publication; the guard against sparse, dead repos is the maturity/usage
@@ -544,9 +544,9 @@ keys and the argument on both sides of the exemption question:
 `<one command>`", encoded as a scan exclusion in the script (`VERIFIED_PAIR_RE`);
 every other dated first-party claim is still a hit.
 
-**Promotion step.** Load `references/promotion-and-first-publication.md`
-after the sync cycle, before ranking candidates or presenting a shortlist,
-and when the maintainer picks a skill for Phase 2.
+**Promotion step.** Load `references/promotion-and-first-publication.md` when a
+session creates a new skill, after the sync cycle before ranking candidates or
+presenting a shortlist, and when the maintainer picks a skill for Phase 2.
 
 ## Contributions
 

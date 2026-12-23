@@ -22,14 +22,15 @@ freshness gate in full, below) and runs autonomously up to the commits
 waiting in the review clones; the maintainer then installs, reviews and
 pushes. With no cadence in the configuration, ask before the first run.
 
-- **Every run syncs; the release day releases.** Every run commits
+- **Every run syncs; the merge review releases.** Every run commits
   safe-to-main changes on `main` as untagged version bumps and needs-test
-  changes on the current release branch, whatever the days left before its
-  merge review; a doc-only fix that makes sense is safe-to-main by default.
-  The release day's run adds the ceremony: the release merge with its
-  evidence table, the tag, the GitHub release, and the release notes
-  ("Release branch under test"), plus the curated-list check
-  (`references/readme-and-counts.md`, "Curated lists").
+  changes — scripts and the session-start protocol only — on the current
+  release branch, whatever the days left before its merge review. The
+  first run on or after a line's merge review date adds the ceremony: the
+  release merge with its evidence table, the tag, the GitHub release, and
+  the release notes ("Release branch under test"); the release day's run
+  adds the curated-list check (`references/readme-and-counts.md`,
+  "Curated lists").
 - **A carried unpushed commit is a base, not a block.** New syncs to that
   repo commit on top of it, the bundle range stays `origin/main..main`,
   nothing carried is rebuilt, and `REVIEW.md` lists per repo every carried
@@ -60,10 +61,12 @@ pushes. With no cadence in the configuration, ask before the first run.
   first push then runs the post-push steps for that skill
   (`references/promotion-and-first-publication.md`, "After a verified first
   push").
-- **New-skill publication is its own task on the release day.** The Phase 1
-  shortlist goes into the shortlist day's report; the session records the
-  maintainer's pick in `registry.md`, where the publication task reads it,
-  and that task stops and reports when no pick is recorded (Promotion step).
+- **New-skill publication starts from a recorded pick.** The session that
+  creates a skill records the maintainer's publishing decision in
+  `registry.md`; a ready-now decision is a pick, and the next run builds it
+  for first publication (Promotion step). Only where the configuration
+  names a shortlist day does that day's report carry the Phase 1
+  shortlist; with no pick recorded, the build stops and reports.
 
 ### Bridged cloud session — the third execution branch
 
@@ -152,7 +155,8 @@ assumptions hold as written:
   Chained, a lapsed grant fails on the probe and strands nothing.
 - **The sweep's GraphQL query cannot run on the bridge shell:** it has no
   `gh`, and unauthenticated GraphQL allows no calls. The sweep runs there on
-  unauthenticated REST, its budget counted per repo. Where the container's
+  unauthenticated REST, its item sweep one search call for the roster
+  ("Monitoring — every cycle"). Where the container's
   `gh` is authenticated, the one query may run there instead. The report
   names the channel the sweep used.
 - **A scheduled task's `gh` sees only the repositories the task lists.**

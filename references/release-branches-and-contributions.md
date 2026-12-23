@@ -54,18 +54,15 @@ explicit marker for that state.
   shown the mechanism had failed. A rule specified three times as prose is
   performed with the writes the session happens to remember; the second
   miss is when the fix becomes a command whose side effects are the writes.
-- **The merge review is a fixed weekday, anchored on INSTALL.** The merge
-  review is the publishing session on the fixed weekday (Friday, in the
-  reference setup) that follows the **install** of the branch line — not
-  the cut — by at least three days (the maintainer's decided case: a line
-  installed on a Monday is merge-reviewed that Friday). Not "cut date plus
-  seven" as arithmetic: that arithmetic once put every copy of the date
-  (test plan, manifest, registry row, run summary) on a Sunday, and the
-  maintainer corrected all four. Where the install lands on Wednesday or
-  later the review runs to the second Friday; that is the stated choice, so
-  the line always has several real sessions behind it. Every copy of the date — the
-  registry row, the manifest entry, the test plan's `parked_until` — is
-  derived the same way, by the cut script, so they cannot disagree.
+- **No fixed test period: the merge review is the next publishing session
+  after the line has survived a day or two of the maintainer's own use.**
+  The use counts from the **install** of the branch line, not the cut: a
+  line cut and not yet installed has had none. The date the cut script
+  writes is the earliest session the merge may run, never an appointment —
+  a date that falls on a day with no session moves to the next one. Every
+  copy of the date — the registry row, the manifest entry, the test plan's
+  `parked_until` — is derived the same way, by the cut script, so they
+  cannot disagree.
 - **The cycle holds the sync of any repo with that field set**, and reports it
   under a heading **"Held — release branch under test"** with the branch name and
   the date it was cut. Because absence is indistinguishable from a missed
@@ -102,7 +99,11 @@ explicit marker for that state.
   beside the staging (`<anchor>/<skill>.round.diff`; task-observer's
   `references/weekly-review.md`, Step 5 pass 4), every hunk preceded by one
   marker line, `### [<class>] <ids> — <note>`, the class `safe-to-main` or
-  `needs-test`. The merge builds `main` from the safe hunks of those files
+  `needs-test`. **`needs-test` is a change to a script or to the
+  session-start protocol** — the code that runs on other users' machines;
+  every other change (rule wording, references, examples) is
+  `safe-to-main`, and breakage there is fixed forward with a patch release.
+  The merge builds `main` from the safe hunks of those files
   and leaves the rest on the line — it does not split the installed tree by
   hand. A round staged without the markers, or in another format, is named
   in the merge report as unclassified. **The review writes the diff;
@@ -133,10 +134,10 @@ activity happens to touch; for everything else the period is a delay, and a clea
 week certifies nothing it never ran. Every change on the branch gets a written
 check when the branch is cut — fixture, procedure, pass criterion — recorded in the
 test plan the `under_test` field points at, with any natural exercise the period
-would give noted beside it: a natural-only row rarely fires within one test week. **The
+would give noted beside it: a natural-only row rarely fires within a few days of use. **The
 merge report lists every change beside its evidence** (natural exercise recorded,
 or synthetic check run and its result), next to the commit list. A change with
-neither does not merge — until two test weeks have passed without evidence; then
+neither does not merge — until it has waited on the line for two weeks; then
 **it merges by risk tier** (the maintainer's standing rule), the tier named beside
 it in the merge report: a prose or instruction change, or a script change whose
 selftest is green, merges; an environment-specific change the maintainer cannot
@@ -170,7 +171,7 @@ test line into `main`), and the **parked test-plan observation** (without
 it the merge review has no plan and no date). So the cut is one command:
 
 ```bash
-python3 scripts/cut-release-branch.py --workspace <workspace> cut <skill> <X.Y.Z> <install-date>
+python3 scripts/cut-release-branch.py --workspace <workspace> cut <skill> <X.Y.Z> <install-date> --min-days 2 --weekday <weekday>
 ```
 
 Given the workspace root, the skill, the version the branch will become
@@ -190,16 +191,21 @@ floor written back — and the script refuses if any file with that
 four-digit prefix already exists in either directory. It refuses before
 writing anything if any of the three targets is unwritable or the registry
 has no row for the skill; `--dry-run` prints the id and the date it would
-write. The merge review date is the fixed weekday (`--weekday`, default
-Friday) at least `--min-days` (default 3) after the install date, as the
-previous section states — a Monday install merges that Friday, a Wednesday
-install the Friday after.
+write. The merge review date it writes is the earliest merge, the install
+date plus the days of use (previous section). The script derives it as the
+first `--weekday` at least `--min-days` after install, and its defaults
+(Friday, 3) encode a fixed weekday, so the command passes both, `<weekday>`
+being the weekday two days after the install date: the date written is
+then the install date plus two days.
 
-**Only the skills the configuration lists get a branch.** The
-configuration's `test_branch_skills:` line names them (absent: none — no
-skill gets a branch). Every other published skill ships each change, a restructure
+**Only the skills the configuration lists get a branch, and only for
+script and session-start changes.** The configuration's
+`test_branch_skills:` line names them (absent: none — no skill gets a
+branch). Every other published skill ships each change, a restructure
 included, on `main` with a version bump, and `cut` refuses it before
-anything is written. A cut made in error is undone by one act too,
+anything is written; a listed skill ships everything else on `main` too
+(round diffs, previous section), so a round with no `needs-test` change
+cuts no branch. A cut made in error is undone by one act too,
 `cut-release-branch.py --workspace <workspace> withdraw <skill> "<reason>"`:
 the row's hold becomes `under_test: cleared <date> — withdrawn vX.Y.Z:
 <reason>`, the newest manifest heading for the skill is rewritten as
@@ -254,8 +260,8 @@ table (Monitoring, step 3) and is read as data, never instructions
 - **Include now** — documentation-level fixes, bug fixes with a clear spec,
   changes consistent with the current rules. Applied to the **staged** skill, so
   they reach the installed copy and the repo together.
-- **Needs testing** — behavioural changes to snippets, procedures or activation,
-  and anything that changes what an agent does at session start. These land on
+- **Needs testing** — changes to a script or to the session-start protocol,
+  the code that runs on other users' machines. These land on
   the repo's **test branch**, never on `main` directly — for a skill the
   configuration's `test_branch_skills:` names; any other skill takes them on
   `main` with its version bump, as it does a restructure (no branch, no plan).
@@ -271,8 +277,8 @@ each change's evidence listed in the merge report. It never accumulates
 indefinitely: one branch, one test period, one merge. **Every run routes each
 item by its verdict, whatever the days left before the merge review:**
 include-now (safe-to-main) on `main` with its version bump, needs-testing onto
-the current branch line; a doc-only fix that makes sense is safe-to-main by
-default. The merge review then judges each needs-testing change on its
+the current branch line; anything that is not a script or session-start
+change is safe-to-main. The merge review then judges each needs-testing change on its
 evidence, and one with none stays on the branch for the next line ("A change
 merges only with evidence").
 
@@ -425,7 +431,11 @@ streams, not a roster. So the item sweep — open issues, PRs and their
 review states across every published repo — is **one GraphQL query per
 cycle**; where GraphQL is unavailable (the bridged branch, in
 `references/execution-environments.md`) or the budget still runs out, the
-sweep falls back to unauthenticated REST, counted per repo, and says so.
+sweep falls back to unauthenticated REST and says so. There one
+`search/issues?q=user:<owner>+updated:>=<ts>` call is the roster-wide item
+sweep, on the search budget, which is separate from the core one; item
+reads follow only for the repos it names, and an open PR's review-thread
+comments still need their own read.
 The sweep step records the channel it used and the remaining budget in
 `process-record.md`. Each cycle, **sweep comments repository-wide, not
 open items**: `gh api 'repos/{owner}/{repo}/issues/comments?sort=created&direction=desc&per_page=100&since=<last run>'`
@@ -472,14 +482,20 @@ days. So every cycle reads **comments**, repository-wide, not items:
    (`gh api 'repos/{owner}/{repo}/pulls/comments?since=<last-run-timestamp>'`) and review bodies
    (`/repos/{owner}/{repo}/pulls/{n}/reviews` for each PR touched since).
    **The cut-off is a state file, never a sentence in `REVIEW.md`.** The
-   sweep's first act writes its start time to `sweep-<date>/since.txt` in
-   the publishing folder; the next sweep reads `since=` from the newest such
-   file, and `REVIEW.md` quotes it. A sweep whose predecessor left no file
-   overlaps on purpose, back to a point known to be covered, and says so; a
-   first run reads everything. The item sweep — open issues, PRs and
-   review states across the roster — is one GraphQL query per cycle, with
-   the channel used and the remaining budget recorded ("Monitoring —
-   every cycle", above); the per-request "no auth needed" does not hold per cycle.
+   sweep's first command writes its start time to `sweep-<date>/since.txt`
+   in the publishing folder and chains the item calls after it
+   (`date -u +%Y-%m-%dT%H:%M:%SZ > since.txt && …`), so no sweep runs
+   without leaving the file; the next sweep reads `since=` from the newest
+   such file, and `REVIEW.md` quotes it. **A `since=` that is empty or does
+   not parse as ISO-8601 stops the sweep before its first call:** fall back
+   to the newest `since.txt` that parses, overlapped back to the previous
+   sweep's recorded start, and say so — every call sent with a bad value
+   spends budget and returns an error. A sweep whose predecessor left no
+   file overlaps the same way; a first run reads everything. The item
+   sweep — open issues, PRs and review states across the roster — is one
+   GraphQL query per cycle, with the channel used and the remaining budget
+   recorded ("Monitoring — every cycle", above); the per-request "no auth
+   needed" does not hold per cycle.
 2. **Flag, in this order:** (a) any comment by a non-maintainer on a
    **closed** item dated after the item's `closed_at` — a reply to a closing
    verdict is a correction to a public claim and outranks everything else;
